@@ -899,6 +899,16 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 #v-shelf .head{padding-block:clamp(16px,3vh,28px) 0}
 #v-garden .head p{font-family:'Onest',system-ui,sans-serif;font-weight:400;font-size:clamp(18px,1.6vw,22px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);max-width:46ch;margin:0;text-wrap:pretty}
 #v-garden .head + .fbar,#v-shelf .head + .folders{margin-top:0;border-top:0}
+/* коли в Саду вибрано тему — замість опису мапа з цією темою */
+#v-garden .head.has-map p{display:none}
+#v-garden .head.has-map{padding:0}
+.gmap{position:relative;height:clamp(280px,42vh,460px)}
+.gmap canvas{display:block;width:100%;height:calc(100% - 46px);margin-top:46px;touch-action:none}
+.gm-h{position:absolute;left:var(--g);right:var(--g);top:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none;font-family:var(--f-mono);font-size:12px;color:var(--ink)}
+.gm-h b{font-weight:400;display:flex;align-items:center;gap:6px}
+.gm-h b i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.gm-h button{pointer-events:auto;font:inherit;color:var(--muted);background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:5px 12px;cursor:pointer}
+.gm-h button:hover{color:var(--ink);border-color:var(--ink)}
 /* смужка Саду: папки ліворуч, фільтр тем праворуч */
 .fbar{display:flex;align-items:flex-end;gap:12px;width:calc(100% + var(--g)*2);margin-inline:calc(var(--g)*-1);padding-right:var(--g);background:linear-gradient(var(--rule),var(--rule)) left bottom/100% 1px no-repeat,var(--surface)}
 .fbar .folders{flex:1;min-width:0;width:auto;margin:0;padding-right:16px;background:none;border-top:0}
@@ -1022,6 +1032,7 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
     <div class="head">
       <h1>Сад</h1>
       <p>Живі нотатки з мого Obsidian-сховища: fleeting notes — швидкі думки й начерки, literature notes — конспекти книжок і матеріалів, permanent notes — те, що вже дозріло. Обери тему або просто блукай.</p>
+      <div class="gmap" id="gmap" hidden><canvas></canvas><div class="gm-h"><b id="gmap-t"></b><button type="button" id="gmap-x">× усі теми</button></div></div>
     </div>
     <div class="fbar">
       <div class="legend folders" id="legend" role="tablist" aria-label="Стадія нотаток"></div>
@@ -1240,10 +1251,20 @@ function renderGarden(){
   const when=n=>gSort==="date"?n.date:BORN(n);
   const list=GARDEN.filter(n=>(tagF==="Усі"||n.tags.includes(tagF))&&(!statusF||n.status===statusF)).sort((a,b)=>when(b)-when(a));
   $("#sortsel").value=gSort;
+  setTimeout(updGardenMap);
   $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
+$("#gmap-x").addEventListener("click",()=>{tagF="Усі";renderGarden()});
+// мапа вибраної теми в шапці Саду: підграф навколо тегу, тема підсвічена; нова canvas на кожну тему, щоб не накопичувати обробники
+var gardenSim=null,gardenSimTag=null;
+function updGardenMap(){const on=!!tagF&&tagF!=="Усі",box=$("#gmap");$("#v-garden .head").classList.toggle("has-map",on);box.hidden=!on;
+  if(!on){gardenSim=null;gardenSimTag=null;return}
+  if(gardenSimTag!==tagF||!gardenSim){gardenSimTag=tagF;const c=document.createElement("canvas");box.querySelector("canvas").replaceWith(c);gardenSim=makeSim(c,{focus:"#"+tagF,mini:true});gardenSim.focusTag=tagF}
+  const n=NOTES.filter(x=>x.status&&x.tags.includes(tagF)).length;
+  $("#gmap-t").innerHTML=`<i style="background:${rb(tagHue(tagF))}"></i>${esc(tagF)} · ${n} ${plural(n,"нотатка","нотатки","нотаток")}`;
+  requestAnimationFrame(()=>{if(gardenSim){gardenSim.size();gardenSim.reset();gardenSim.zoom(innerWidth<640?.72:.85)}})}
 $("#sortsel").addEventListener("change",e=>{gSort=e.target.value;try{localStorage.setItem("garden-sort",gSort)}catch(_){}renderGarden()});
 $("#legend").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b){statusF=b.dataset.st||null;renderGarden()}});
 renderVariants();renderGarden();
@@ -2054,6 +2075,7 @@ var noteSim=null;
 function drawAll(){
   if(!$("#v-home").hidden||!$("#v-map").hidden){if(!bigSim){bigSim=makeSim($("#homeMap"),{shift:homeShift,core:()=>true});setTime(+$("#t-range").value)}bigSim.size();if(bigSim._moved){bigSim._moved=false;bigSim.reset()}}
   if(noteSim&&noteSim.canvas.isConnected)noteSim.size();
+  if(gardenSim&&gardenSim.canvas.isConnected)gardenSim.size();
   updateCollapsed&&updateCollapsed();
 }
 let lastHover=null;
@@ -2072,6 +2094,7 @@ function hovercard(){const hc=$("#hovercard");const n=bigSim&&bigSim.hover;
 function loop(t){
   const s=bigSim;if(s&&s.canvas.offsetParent&&s.w){if(MOTION||s.energy>.02||s.drag){s.step(t)}s.draw(t);hovercard()}
   const m=noteSim;if(m&&m.canvas.isConnected&&m.canvas.offsetParent&&m.w){if(MOTION||m.energy>.02||m.drag)m.step(t);m.draw(t)}
+  const g=gardenSim;if(g&&g.canvas.isConnected&&g.canvas.offsetParent&&g.w){if(MOTION||g.energy>.02||g.drag)g.step(t);g.draw(t)}
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
