@@ -902,8 +902,12 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 .tagsel select:hover{border-color:var(--ink)}
 .tagsel select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .tagsel.on select{background-color:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* праворуч від папок — два фільтри поруч: тема і сортування */
+.fsel{display:flex;gap:8px;flex:none;align-self:center;margin-top:9px}
+.fsel .tagsel{margin-top:0}
+.sortsel select{max-width:none}
 /* на телефоні фільтр — окремим рядком над папками, щоб не тиснути вкладки */
-@media (max-width:640px){.fbar{flex-wrap:wrap;padding-right:0}.tagsel{order:-1;flex-basis:100%;align-self:auto;margin:0;padding:0 var(--g) 4px}#v-garden .head{padding-bottom:16px}.tagsel select{max-width:100%}.fbar .folders{flex-basis:100%}}
+@media (max-width:640px){.fsel{order:-1;flex-basis:100%;margin:0;padding:0 var(--g) 4px}.fsel .tagsel{order:0;flex:1 1 0;min-width:0;padding:0}.fsel .tagsel select{width:100%;max-width:100%}.fbar{flex-wrap:wrap;padding-right:0}.tagsel{order:-1;flex-basis:100%;align-self:auto;margin:0;padding:0 var(--g) 4px}#v-garden .head{padding-bottom:16px}.tagsel select{max-width:100%}.fbar .folders{flex-basis:100%}}
 /* сторінка «Мапа»: мапа на весь екран під хедером, без заголовка й опису — лише тиха підказка про колір і розмір */
 #v-map .head{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
 #v-map .map-holder{height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));min-height:0;border-top:0}
@@ -1015,7 +1019,7 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
     </div>
     <div class="fbar">
       <div class="legend folders" id="legend" role="tablist" aria-label="Стадія нотаток"></div>
-      <label class="tagsel"><span class="sr">Тема</span><select id="tagsel"></select></label>
+      <div class="fsel"><label class="tagsel"><span class="sr">Тема</span><select id="tagsel"></select></label><label class="tagsel sortsel"><span class="sr">Сортування</span><select id="sortsel"><option value="born">за створенням</option><option value="date">за редагуванням</option></select></label></div>
     </div>
     <div class="cards" id="cards"></div>
   </section>
@@ -1216,6 +1220,7 @@ const TAGS=Object.entries(NOTES.flatMap(n=>n.tags).reduce((a,t)=>(a[t]=(a[t]||0)
 let tagF="Усі",statusF=null;
 function renderVariants(){}
 function rerenderAll(){renderVariants();renderGarden();if($("#recent"))$("#recent").innerHTML=NOTES.slice(0,5).map(recentRow).join("");if(!$("#v-note").hidden)renderNote()}
+let gSort=(()=>{try{return localStorage.getItem("garden-sort")==='date'?'date':'born'}catch(e){return 'born'}})();
 function renderGarden(){
   const GARDEN=NOTES.filter(n=>n.status);
   const GT=Object.entries(GARDEN.flatMap(n=>n.tags).reduce((a,t)=>(a[t]=(a[t]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
@@ -1226,11 +1231,14 @@ function renderGarden(){
   // стадії — вкладки-папки над списком: «усі» і три стадії
   $("#legend").innerHTML=`<button role="tab" data-st="" aria-selected="${!statusF}">усі<sup>${GARDEN.length}</sup></button>`+Object.entries(STL).map(([k,v])=>`<button role="tab" class="g" data-st="${k}" aria-selected="${statusF===k}">${glyph(k)}${v}<sup>${NOTES.filter(n=>n.status===k).length}</sup></button>`).join("");
   const cur=$("#legend [aria-selected=true]"),lg=$("#legend");if(cur&&lg.scrollWidth>lg.clientWidth)lg.scrollLeft=cur.offsetLeft-lg.clientWidth/2+cur.offsetWidth/2;
-  const list=GARDEN.filter(n=>(tagF==="Усі"||n.tags.includes(tagF))&&(!statusF||n.status===statusF));
-  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono">${fmt(n.date)}</span></div><h3>${esc(short(n.title))}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
+  const when=n=>gSort==="date"?n.date:BORN(n);
+  const list=GARDEN.filter(n=>(tagF==="Усі"||n.tags.includes(tagF))&&(!statusF||n.status===statusF)).sort((a,b)=>when(b)-when(a));
+  $("#sortsel").value=gSort;
+  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
+$("#sortsel").addEventListener("change",e=>{gSort=e.target.value;try{localStorage.setItem("garden-sort",gSort)}catch(_){}renderGarden()});
 $("#legend").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b){statusF=b.dataset.st||null;renderGarden()}});
 renderVariants();renderGarden();
 
