@@ -912,6 +912,8 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 .gm-h b i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .gm-h button{pointer-events:auto;font:inherit;color:var(--muted);background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:5px 12px;cursor:pointer}
 .gm-h button:hover{color:var(--ink);border-color:var(--ink)}
+.gm-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.gm-h{align-items:flex-start}.gm-b{flex-direction:column;align-items:flex-end}}
 /* смужка Саду: папки ліворуч, фільтр тем праворуч */
 .fbar{display:flex;align-items:flex-end;gap:12px;width:calc(100% + var(--g)*2);margin-inline:calc(var(--g)*-1);padding-right:var(--g);background:linear-gradient(var(--rule),var(--rule)) left bottom/100% 1px no-repeat,var(--surface)}
 .fbar .folders{flex:1;min-width:0;width:auto;margin:0;padding-right:16px;background:none;border-top:0}
@@ -1035,7 +1037,7 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
     <div class="head">
       <h1>Сад</h1>
       <p>Живі нотатки з мого Obsidian-сховища: fleeting notes — швидкі думки й начерки, literature notes — конспекти книжок і матеріалів, permanent notes — те, що вже дозріло. Обери тему або просто блукай.</p>
-      <div class="gmap" id="gmap" hidden><canvas></canvas><div class="gm-h"><b id="gmap-t"></b><button type="button" id="gmap-x">× усі теми</button></div></div>
+      <div class="gmap" id="gmap" hidden><canvas></canvas><div class="gm-h"><b id="gmap-t"></b><span class="gm-b"><button type="button" id="gmap-copy">скопіювати посилання</button><button type="button" id="gmap-x">× усі теми</button></span></div></div>
     </div>
     <div class="fbar">
       <div class="legend folders" id="legend" role="tablist" aria-label="Стадія нотаток"></div>
@@ -1257,11 +1259,16 @@ function renderGarden(){
   const list=GARDEN.filter(n=>(tagF==="Усі"||n.tags.includes(tagF))&&(!statusF||n.status===statusF)).sort((a,b)=>when(b)-when(a));
   $("#sortsel").value=gSort;
   setTimeout(updGardenMap);
+  if(!$("#v-garden").hidden)try{history.replaceState(null,"",gardenHash())}catch(e){}
   $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
 $("#gmap-x").addEventListener("click",()=>{tagF="Усі";renderGarden()});
+// посилання на тему: #t=<тег> відкриває Сад з цим фільтром
+const gardenHash=()=>tagF&&tagF!=="Усі"?"#t="+encodeURIComponent(tagF):"#garden";
+$("#gmap-copy").addEventListener("click",e=>{const b=e.currentTarget,url=location.href.split("#")[0]+gardenHash(),done=()=>{b.textContent="скопійовано ✓";setTimeout(()=>b.textContent="скопіювати посилання",1600)};
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(done,()=>{const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(_){}t.remove()})});
 // мапа вибраної теми в шапці Саду: підграф навколо тегу, тема підсвічена; нова canvas на кожну тему, щоб не накопичувати обробники
 var gardenSim=null,gardenSimTag=null;
 function updGardenMap(){const on=!!tagF&&tagF!=="Усі",box=$("#gmap");$("#v-garden .head").classList.toggle("has-map",on);box.hidden=!on;
@@ -2152,7 +2159,7 @@ function noteHash(){return "#n="+encodeURIComponent(current)}
 function go(v){
   document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav [data-go]").forEach(b=>{const on=b.dataset.go===v||(v==="note"&&b.dataset.go==="garden");if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  try{history.replaceState(null,"",v==="note"?noteHash():"#"+v)}catch(e){}
+  try{history.replaceState(null,"",v==="note"?noteHash():v==="garden"?gardenHash():"#"+v)}catch(e){}
   if(v!=="shelf")document.body.classList.remove("book-open");
   if(window.placeStage&&placeStage(v)&&bigSim)bigSim._moved=true;
   $("#crumb").textContent=({home:"",garden:"сад",blog:"есеї",shelf:"полиця",note:"сад",map:"мапа",journal:"журнал"})[v]||"";document.querySelector(".bar").classList.remove("hide");requestAnimationFrame(()=>window.moveInd&&moveInd());
@@ -2163,7 +2170,7 @@ document.addEventListener("click",e=>{
   const n=e.target.closest("[data-note]");if(n){e.preventDefault();openNote(n.dataset.note);return}
   const t=e.target.closest("[data-tag]");if(t){e.preventDefault();tagF=t.dataset.tag;statusF=null;renderGarden();go("garden");return}
   const a=e.target.closest("[data-go]");if(a){e.preventDefault();if(a.dataset.go==="note")renderNote();go(a.dataset.go)}});
-function fromHash(){let v=(location.hash||"#home").slice(1);if(v==="blog")v="garden";if(v.startsWith("n=")){const id=decodeURIComponent(v.slice(2));if(BY[id]){openNote(id);return}v="home"}if(v==="note")renderNote();go(document.getElementById("v-"+v)?v:"home")}
+function fromHash(){let v=(location.hash||"#home").slice(1);if(v==="blog")v="garden";if(v.startsWith("t=")){tagF=decodeURIComponent(v.slice(2));statusF=null;renderGarden();v="garden"}if(v.startsWith("n=")){const id=decodeURIComponent(v.slice(2));if(BY[id]){openNote(id);return}v="home"}if(v==="note")renderNote();go(document.getElementById("v-"+v)?v:"home")}
 fromHash();addEventListener("hashchange",fromHash);
 
 
