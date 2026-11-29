@@ -198,7 +198,7 @@ nav button[aria-current="page"]{color:var(--ink)}
 .prose table{border-collapse:collapse;display:block;overflow-x:auto;font-size:15px}
 .prose td,.prose th{border:1px solid var(--rule);padding:6px 10px;text-align:left}
 .prose hr{border:0;border-top:1px solid var(--rule);margin:2em 0}
-.prose mark{background:var(--accent-soft);color:inherit;padding:0 3px}
+.prose mark{background:linear-gradient(90deg,#ff5fa8,#ffa64d,#ffe24d,#5fe3d6,#a497ff);color:#141414;padding:1px 3px;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .prose sup a{text-decoration:none}
 /* сноски: номер у тексті — надрядковий, клік веде до сноски внизу нотатки й назад */
 .fn-ref{font-family:var(--f-mono);font-size:.62em;vertical-align:super;line-height:0;margin-left:1px;padding:0 2px;cursor:pointer;color:var(--ink);border-radius:2px;background:var(--accent-soft)}
@@ -940,6 +940,10 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 .pp b{font-weight:400;color:var(--ink)}
 .pp a{color:var(--ink);text-decoration:none;background:var(--rainbow) left bottom/100% 1px no-repeat}
 .pp a:hover{background-size:100% 2px}
+.pp a[data-tag]{background:none;margin-right:10px;white-space:nowrap}
+.pp a[data-tag]:last-child{margin-right:0}
+.pp a[data-tag]:hover{text-decoration:underline;text-underline-offset:3px}
+.pp .tdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1246,7 +1250,7 @@ function passportHTML(n){
   if(n.book)parts.push(`<b>${esc(n.book)}</b>`);
   parts.push(`оновлено ${fmt(n.date,true)}`,`${Math.max(1,Math.round(words(n)/200))} хв читання`);
   (n.props||[]).forEach(([k,v])=>parts.push(`${esc(k)}: <b>${esc(v)}</b>`));
-  if(n.tags.length)parts.push(n.tags.map(t=>`<a href="#garden" data-tag="${esc(t)}">#${esc(t)}</a>`).join(" "));
+  if(n.tags.length)parts.push(n.tags.map(t=>{let c="var(--muted)";try{c=rb(tagHue(t))}catch(e){}return `<a href="#garden" data-tag="${esc(t)}"><i class="tdot" style="background:${c}" aria-hidden="true"></i>${esc(t)}</a>`}).join(""));
   return `<p class="pp">${parts.map(x=>`<span>${x}</span>`).join(" ")}</p>`;
 }
 function paneHTML(n,i,closable){
