@@ -1891,7 +1891,7 @@ box.addEventListener("click",e=>{const f=e.target.closest("[data-mf]");if(f){mf[
 }
 mediaTab($("#t-media"),NOTES.filter(n=>/^(links|посилання|videos \+ podcasts)$/i.test(n.folder)),"Тут з'являться нотатки з папки «Links» в Obsidian.");
 // фото авторів статей (кружечок угорі ліворуч на обкладинці): файли app/author-*.jpg з Wikimedia Commons
-const AUTHOR_IMG={"Iris Murdoch":"author-iris-murdoch.jpg","Richard Hamming":"author-richard-hamming.jpg"};
+const AUTHOR_IMG={"Iris Murdoch":"author-iris-murdoch.jpg","Richard Hamming":"author-richard-hamming.jpg","Brie Wolfson":"author-brie-wolfson.jpg","Callum Flack":"author-callum-flack.jpg","Celine Nguyen":"author-celine-nguyen.jpg","Niklas Luhmann":"author-niklas-luhmann.jpg","Susan Sontag":"author-susan-sontag.jpg","Max Weber":"author-max-weber.jpg","Alfred Schutz":"author-alfred-schutz.jpg","Bruno Latour":"author-bruno-latour.jpg"};
 // статті: обкладинка — лише колір і назва; автор і рік під нею з нотатки (author/year) або з OpenAlex; фільтр лише за тегом
 {const box=$("#t-articles"),ARTS=NOTES.filter(n=>n.folder==="Articles").sort((a,b)=>b.date-a.date);let tag="",asort=(()=>{try{return localStorage.getItem("art-sort")||"added"}catch(e){return "added"}})();
 function renderArticles(){
