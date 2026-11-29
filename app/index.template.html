@@ -1891,7 +1891,7 @@ box.addEventListener("click",e=>{const f=e.target.closest("[data-mf]");if(f){mf[
 }
 mediaTab($("#t-media"),NOTES.filter(n=>/^(links|посилання|videos \+ podcasts)$/i.test(n.folder)),"Тут з'являться нотатки з папки «Links» в Obsidian.");
 // фото авторів статей (кружечок угорі ліворуч на обкладинці): файли app/author-*.jpg з Wikimedia Commons
-const AUTHOR_IMG={};
+const AUTHOR_IMG={"Iris Murdoch":"author-iris-murdoch.jpg","Richard Hamming":"author-richard-hamming.jpg"};
 // статті: обкладинка — лише колір і назва; автор і рік під нею з нотатки (author/year) або з OpenAlex; фільтр лише за тегом
 {const box=$("#t-articles"),ARTS=NOTES.filter(n=>n.folder==="Articles").sort((a,b)=>b.date-a.date);let tag="",asort=(()=>{try{return localStorage.getItem("art-sort")||"added"}catch(e){return "added"}})();
 function renderArticles(){
@@ -1905,7 +1905,7 @@ function renderArticles(){
   +`<label class="tagsel sortsel"><span class="sr">Сортування</span><select id="art-sort">${[["added","нові в полиці"],["year","за роком написання ↑"],["year-new","за роком написання ↓"]].map(([k,l])=>`<option value="${k}"${asort===k?" selected":""}>${l}</option>`).join("")}</select></label></div></div>`
   +`<div class="agrid">${list.map(n=>{const m=n.media||{},sp=SPINES[hash(n.id)%SPINES.length],t=n.title.length,lw=Math.max(...n.title.split(/\s+/).map(w=>w.length)),ph=m.author&&AUTHOR_IMG[m.author];
     return `<button class="acard" data-art="${n.id}" aria-label="${esc(n.title)}${m.author?" — "+esc(m.author):""}"><span class="acover" style="background:${sp[0]};color:${sp[1]}">
-      ${ph?`<img class="a-au" src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="a-t${t>70||lw>13?" l":t>34||lw>10?" m":""}">${esc(n.title)}</span></span>
+      ${ph?`<img class="a-au" src="${esc(ph)}" alt="" loading="lazy" onerror="this.remove()">`:""}<span class="a-t${t>70||lw>11?" l":t>34||lw>9?" m":""}">${esc(n.title)}</span></span>
     <span class="a-cap"><b>${esc(m.author||"автор невідомий")}${m.year?" · "+esc(m.year):""}</b>${n.excerpt?`<span>${esc(n.excerpt)}</span>`:""}</span></button>`}).join("")}</div>`}
 renderArticles();
 box.addEventListener("change",e=>{if(e.target.id==="art-tag"){tag=e.target.value;renderArticles()}else if(e.target.id==="art-sort"){asort=e.target.value;try{localStorage.setItem("art-sort",asort)}catch(_){}renderArticles()}});
