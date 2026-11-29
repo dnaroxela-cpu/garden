@@ -174,6 +174,9 @@ nav button[aria-current="page"]{color:var(--ink)}
 
 .card .top{display:flex;justify-content:space-between;gap:12px}
 .card h3{font-family:var(--f-display);font-weight:500;font-size:20px;line-height:1.25;margin:0;text-wrap:balance}
+.card h3 .c-au{color:var(--muted);font-weight:400}
+.card h3 .c-au i{font-style:normal}
+@media (max-width:640px){.card h3 .c-au{display:block;font-size:.9em;margin-top:2px}.card h3 .c-au i{display:none}}
 .card p{margin:0;font-size:15px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
 .note{display:grid;grid-template-columns:minmax(0,var(--measure)) minmax(0,1fr);gap:56px;padding-block:48px 0}
@@ -1238,6 +1241,8 @@ let tagF="Усі",statusF=null;
 function renderVariants(){}
 function rerenderAll(){renderVariants();renderGarden();if($("#recent"))$("#recent").innerHTML=NOTES.slice(0,5).map(recentRow).join("");if(!$("#v-note").hidden)renderNote()}
 let gSort=(()=>{try{return localStorage.getItem("garden-sort")==='date'?'date':'born'}catch(e){return 'born'}})();
+// автор literature notes: для книжок — з «Автор · рік», для статей і посилань — з media.author
+const noteAuthor=n=>(n.book?n.book.split("·")[0].trim():"")||(n.media&&n.media.author)||"";
 function renderGarden(){
   const GARDEN=NOTES.filter(n=>n.status);
   const GT=Object.entries(GARDEN.flatMap(n=>n.tags).reduce((a,t)=>(a[t]=(a[t]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
@@ -1252,7 +1257,7 @@ function renderGarden(){
   const list=GARDEN.filter(n=>(tagF==="Усі"||n.tags.includes(tagF))&&(!statusF||n.status===statusF)).sort((a,b)=>when(b)-when(a));
   $("#sortsel").value=gSort;
   setTimeout(updGardenMap);
-  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
+  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
