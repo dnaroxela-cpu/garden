@@ -71,7 +71,10 @@ function noteProps(fm) {
 const MARK_DOTS = /[\u{1F534}\u{1F535}\u{1F7E0}-\u{1F7E4}\u26AA\u26AB]\uFE0F?\s*/gu;
 
 // рік видання книжки, якщо в нотатці немає властивості year (краще дописати year у саму нотатку в Obsidian)
-const BOOK_YEARS = { 'Social Construction of What?': 1999 };
+const BOOK_YEARS = { 'Social Construction of What?': 1999, 'Gödel, Escher, Bach. An Eternal Golden Braid': 1979,
+  'Complexity. A Guided Tour': 2009, 'Code. The Hidden Language of Computer Hardware and Software': 1999 };
+// рік з BOOK_YEARS, навіть якщо назва нотатки трохи інша (крапки, коми, регістр)
+const bookYear = t => { const b = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); const k = Object.keys(BOOK_YEARS).find(k => b(k) === b(t)); return k ? BOOK_YEARS[k] : undefined; };
 
 function section(file) {
   if (!file.folder) return null;
@@ -1626,7 +1629,10 @@ function ownCover(id) {
   let map = {};
   try { map = JSON.parse(fs.readFileSync(path.join(dir, 'covers.json'), 'utf8')); } catch (e) {}
   if (map[id]) return map[id];
-  const own = fs.readdirSync(dir).find(f => f !== 'covers.json' && f.replace(/\.[^.]+$/, '') === id);
+  // назва файлу може трохи відрізнятися від адреси нотатки (крапки, коми, «ö»): порівнюємо лише літери й цифри
+  const bare = s => String(s).toLowerCase().replace(/[^a-z0-9а-яіїєґ]/g, '');
+  const files = fs.readdirSync(dir).filter(f => f !== 'covers.json');
+  const own = files.find(f => f.replace(/\.[^.]+$/, '') === id) || files.find(f => bare(f.replace(/\.[^.]+$/, '')) === bare(id));
   if (!own) return null;
   fs.mkdirSync(path.join(OUT, 'covers'), { recursive: true });
   fs.copyFileSync(path.join(dir, own), path.join(OUT, 'covers', own));
@@ -1700,7 +1706,7 @@ async function buildApp(files, coversCache) {
     return {
       id, title: file.title, folder: section(file), tags: file.tags,
       excerpt: noteExcerpt(board ? board.intro : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
-      book: isBook ? ([file.author, file.year || BOOK_YEARS[file.title.trim()]].filter(Boolean).join(' · ') || null) : null,
+      book: isBook ? ([file.author, file.year || bookYear(file.title)].filter(Boolean).join(' · ') || null) : null,
       props: noteProps(file.fm),
       cover: isBook ? (fmCover(file) || ownCover(id) || coversCache[file.title] || null) : null,
       html,
