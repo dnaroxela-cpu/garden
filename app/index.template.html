@@ -1048,9 +1048,9 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
   <section class="view" id="v-map" hidden>
     <div class="head">
       <h1>Мапа</h1>
-      <p>Усі нотатки, теги й посилання між ними. Колір — тема, розмір — кількість зв'язків. <span class="hint-mouse">Тягни точки, гортай і масштабуй мапу, програй, як ріс сад.</span><span class="hint-touch">Торкнись точки, щоб прочитати, або тегу, щоб відфільтрувати сад. Тягни мапу пальцем, масштабуй двома пальцями чи кнопками − і +. Кнопка ▶ покаже, як ріс сад.</span></p>
+      <p>Усі нотатки, теги й посилання між ними. Колір — тема, розмір — довжина нотатки. <span class="hint-mouse">Тягни точки, гортай і масштабуй мапу, програй, як ріс сад.</span><span class="hint-touch">Торкнись точки, щоб прочитати, або тегу, щоб відфільтрувати сад. Тягни мапу пальцем, масштабуй двома пальцями чи кнопками − і +. Кнопка ▶ покаже, як ріс сад.</span></p>
     </div>
-    <div class="map-holder" id="map-holder"><p class="map-note mono">колір — тема · розмір — кількість зв'язків</p></div>
+    <div class="map-holder" id="map-holder"><p class="map-note mono">колір — тема · розмір — довжина нотатки</p></div>
   </section>
 
   <section class="view" id="v-garden" hidden>
@@ -2006,7 +2006,7 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
   hideCover();["books","films","series","quotes","articles","want","media"].forEach(t=>$("#t-"+t).hidden=t!==b.dataset.tab)});
 
 
-// living map: a continuous gentle force simulation; colour = theme on the rainbow, size = number of links to other notes, pulses travel along [[links]]
+// living map: a continuous gentle force simulation; colour = theme on the rainbow, size = note length, pulses travel along [[links]]
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const RB=[[255,0,128],[255,140,0],[255,224,0],[64,224,208],[123,108,240]];
 function rb(t){t=Math.max(0,Math.min(.9999,t))*(RB.length-1);const i=Math.floor(t),f=t-i,a=RB[i],b=RB[i+1];return`rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f)).join(",")})`}
@@ -2020,10 +2020,6 @@ const ALL=(()=>{
   TAGS.forEach(([t])=>nodes.push({id:"#"+t,t:"#"+t,kind:"tag",col:rb(tagHue(t)),r:2}));
   const idx=Object.fromEntries(nodes.map((n,i)=>[n.id,i])),links=[];
   NOTES.forEach(n=>{n.tags.forEach(t=>links.push({a:n.id,b:"#"+t,k:"tag"}));n.links.forEach(l=>idx[l]!=null&&links.push({a:n.id,b:l,k:"link"}))});
-  // розмір нотатки — кількість зв'язків з іншими нотатками (посилання в обидва боки, кожна сусідня нотатка — один раз)
-  const nb={};links.forEach(l=>{if(l.k!=="link"||l.a===l.b)return;(nb[l.a]=nb[l.a]||new Set).add(l.b);(nb[l.b]=nb[l.b]||new Set).add(l.a)});
-  const deg=id=>nb[id]?nb[id].size:0,maxDeg=Math.max(1,...NOTES.map(n=>deg(n.id)));
-  nodes.forEach(n=>{if(n.kind==="note"){n.deg=deg(n.id);n.r=3.5+6*Math.sqrt(n.deg/maxDeg)}});
   nodes.forEach(n=>{n.born=n.kind==="note"?BORN(BY[n.id]):Math.min(...NOTES.filter(m=>m.tags.includes(n.id.slice(1))).map(BORN))});
   nodes.forEach(n=>{const h=hash(n.id);n.x=Math.cos(h%628/100)*(80+h%160);n.y=Math.sin(h%628/100)*(80+h%160);n.ph=h%1000/1000*6.28});
   return{nodes,links};
