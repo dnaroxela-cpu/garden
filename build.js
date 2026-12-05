@@ -1767,7 +1767,7 @@ async function buildApp(files, coversCache) {
     if (miss.length) console.log(`📚 «Хочу прочитати» без обкладинки: ${miss.join('; ')}`);
   }
   // фільми з папки Films: рік, режисер, оцінка й постер для вкладки «Фільми» на Полиці (поруч з оцінками з MUBI)
-  // постер: властивість cover/poster → app/covers/<slug>.* → iTunes (кеш film:Назва); якщо фільм є на MUBI, сайт візьме постер звідти
+  // постер: cover/poster → app/covers/<slug>.* → перша картинка в нотатці → iTunes (кеш film:Назва; тоді, якщо фільм є на MUBI, сайт візьме постер звідти)
   for (const n of data) {
     if (n.folder !== 'Films') continue;
     const file = notes.find(f => path.basename(f.slug) === n.id), fm = file.fm || {};
@@ -1777,14 +1777,16 @@ async function buildApp(files, coversCache) {
     const r = one(fm.rating ?? fm.Rating ?? fm.оцінка ?? fm.score);
     const rating = r == null ? null : (parseFloat(String(r).replace(',', '.')) || null);
     const watched = one(fm.watched ?? fm.Watched ?? fm.переглянуто ?? fm.seen);
-    let cover = fmCover(file) || ownCover(n.id);
+    // своя картинка: властивість cover/poster → app/covers/<slug>.* → перша картинка в нотатці; вона важливіша за постер MUBI
+    let cover = fmCover(file) || ownCover(n.id) || (n.html.match(/<img[^>]*\ssrc="([^"]+)"/) || [])[1] || null;
+    const own = !!cover;
     if (!cover) {
       const key = 'film:' + file.title;
       if (!mediaCache[key]) { const c = await itunesPoster(file.title, year); if (c) mediaCache[key] = c; }
       cover = mediaCache[key] || null;
     }
     n.film = { year, directors: list(fm.directors || fm.director || fm.Director || fm.режисер || file.author),
-      rating, watched: watched ? (watched instanceof Date ? watched.toISOString() : String(watched)).slice(0, 10) : null, cover };
+      rating, watched: watched ? (watched instanceof Date ? watched.toISOString() : String(watched)).slice(0, 10) : null, cover, own };
   }
   saveCoversCache(mediaCache);
 

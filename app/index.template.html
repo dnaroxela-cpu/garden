@@ -762,9 +762,10 @@ body.book-open .shelf-drawer{transform:none}
 .ffilters .fview button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .fgrid-wrap{border-top:1px solid var(--ink);margin-top:8px}
 .fgrid-wrap .grp-h{margin:0;padding:28px 0 8px;border-bottom:1px solid var(--rule);font-weight:400}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44%,150px),1fr));gap:36px 24px;margin:24px 0 12px}
-.fcard{display:flex;flex-direction:column;gap:10px;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit;outline-offset:6px;min-width:0}
-.fposter{position:relative;aspect-ratio:2/3;display:flex;align-items:flex-end;padding:14px;border-radius:3px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.12);transition:translate .2s ease}
+.fgrid{--fh:240px;display:flex;flex-wrap:wrap;gap:32px 20px;margin:24px 0 12px}
+.fgrid .fpad{flex:1e6 1 0;min-width:0}
+.fcard{flex:var(--r) 1 calc(var(--r)*var(--fh));max-width:calc(var(--r)*var(--fh)*1.6);display:flex;flex-direction:column;gap:10px;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit;outline-offset:6px;min-width:0}
+.fposter{position:relative;aspect-ratio:var(--r);display:flex;align-items:flex-end;padding:14px;border-radius:3px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.12);transition:translate .2s ease}
 .fcard:hover .fposter,.fcard:focus-visible .fposter{translate:0 -8px}
 .fposter .ph{font-family:'Onest',system-ui,sans-serif;font-weight:700;font-size:18px;line-height:1.12;overflow-wrap:anywhere}
 .fposter .ph.m{font-size:15px}.fposter .ph.l{font-size:13px}
@@ -775,7 +776,7 @@ body.book-open .shelf-drawer{transform:none}
 .fcard:hover .fcap b,.fcard:focus-visible .fcap b{background:var(--rainbow);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .fcap span{font-family:var(--f-mono);font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fcap .fr{color:var(--ink);font-variant-numeric:tabular-nums}
-@media (max-width:600px){.fgrid{gap:28px 16px}.fview{margin-left:0}}
+@media (max-width:600px){.fgrid{--fh:150px;gap:24px 12px}.fview{margin-left:0}}
 
 /* reading piles + threads */
 #t-books{position:relative}
@@ -1857,7 +1858,7 @@ const SER_STATUS={watching:"дивлюсь зараз",rewatch:"передивл
 function filmList(){const bare=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,""),mubi=readJSON("films-data").map(f=>({...f}));
   NOTES.filter(n=>n.folder==="Films").forEach(n=>{const m=n.film||{};
     const hit=mubi.find(f=>bare(f.title)===bare(n.title)&&(!m.year||!f.year||Math.abs(f.year-m.year)<=1));
-    if(hit){hit.note=n.id;if(!hit.rating&&m.rating)hit.rating=m.rating;if(!hit.cover&&m.cover)hit.cover=m.cover;if(!hit.directors.length&&m.directors)hit.directors=m.directors;return}
+    if(hit){hit.note=n.id;if(!hit.rating&&m.rating)hit.rating=m.rating;if(m.cover&&(m.own||!hit.cover))hit.cover=m.cover;if(!hit.directors.length&&m.directors)hit.directors=m.directors;return}
     mubi.push({title:n.title,year:m.year||null,directors:m.directors||[],genres:[],rating:m.rating||null,cover:m.cover||null,note:n.id,
       date:m.watched||(n.born?new Date(n.born).toISOString().slice(0,10):null)})});
   return mubi.map(f=>({...f,group:f.date?f.date.slice(0,4):"",meta:[f.year,f.directors.join(", "),(f.genres||[]).join(", ")].filter(Boolean).join(" · "),rating:f.rating?f.rating+"/5":null,tag:f.note?"нотатка":""}))}
@@ -1879,11 +1880,15 @@ function filmFiltersHTML(all){
   return `<div class="ffilters">${sel("dec","рік",(a,b)=>b[0].localeCompare(a[0]))}${sel("genre","жанр",byCount)}${sel("dir","режисер",byCount)}${Object.values(FF).some(Boolean)?`<button data-ffreset>скинути</button>`:""}<span class="fview" role="group" aria-label="Вигляд">${[["grid","сітка"],["list","список"]].map(([k,l])=>`<button data-fview="${k}" aria-pressed="${filmView===k}">${l}</button>`).join("")}</span></div>`}
 // фільми: сіткою постерів (типово) або списком; вибір пам'ятається в localStorage films-view
 let filmView=(()=>{try{return localStorage.getItem("films-view")==="list"?"list":"grid"}catch(e){return "grid"}})();
+// сітка фільмів — рядки однакової висоти, кожна картинка у своїх пропорціях (горизонтальна чи вертикальна): ширина картки = висота × пропорція
+const FILM_RATIO={};
+function filmRatio(img){const r=img.naturalWidth/img.naturalHeight;if(!r||!isFinite(r))return;const v=Math.max(.5,Math.min(2.4,Math.round(r*1000)/1000));
+  FILM_RATIO[img.getAttribute("src")]=v;img.closest(".fcard").style.setProperty("--r",v)}
 function filmGridHTML(all,list){const grp=list.some(x=>x.group);let out="",g,cards="";
-  const flush=()=>{if(cards)out+=`<div class="fgrid">${cards}</div>`;cards=""};
-  list.forEach(s=>{const i=all.indexOf(s),c=SPINES[hash(s.title)%SPINES.length],t=s.title.length;
+  const flush=()=>{if(cards)out+=`<div class="fgrid">${cards}<i class="fpad" aria-hidden="true"></i></div>`;cards=""};
+  list.forEach(s=>{const i=all.indexOf(s),c=SPINES[hash(s.title)%SPINES.length],t=s.title.length,r=FILM_RATIO[s.cover]||(s.cover&&isStill(s.cover)?1.78:.667);
     if(grp&&s.group!==g){flush();g=s.group;out+=`<h3 class="grp-h label">${esc(g||"")}</h3>`}
-    cards+=`<button class="fcard" data-fc="films:${i}" aria-label="${esc(s.title)}${s.year?", "+s.year:""}${s.rating?", "+esc(s.rating):""}"><span class="fposter" style="background:${c[0]};color:${c[1]}"><span class="ph${t>40?" l":t>20?" m":""}">${esc(s.title)}</span>${s.cover?`<img src="${esc(s.cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:""}${s.note?`<span class="fnote">нотатка</span>`:""}</span>
+    cards+=`<button class="fcard" style="--r:${r}" data-fc="films:${i}" aria-label="${esc(s.title)}${s.year?", "+s.year:""}${s.rating?", "+esc(s.rating):""}"><span class="fposter" style="background:${c[0]};color:${c[1]}"><span class="ph${t>40?" l":t>20?" m":""}">${esc(s.title)}</span>${s.cover?`<img src="${esc(s.cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="filmRatio(this)" onerror="this.remove()">`:""}${s.note?`<span class="fnote">нотатка</span>`:""}</span>
     <span class="fcap"><b>${esc(s.title)}</b><span>${esc([s.year,s.directors.slice(0,2).join(", ")].filter(Boolean).join(" · "))}</span>${s.rating?`<span class="fr">${esc(s.rating)}</span>`:""}</span></button>`});
   flush();return `<div class="fgrid-wrap">${out}</div>`}
 function renderScreen(kind){const box=$("#t-"+kind),all=SCREEN[kind],list=kind==="films"?all.filter(f=>ffOk(f)):all;
