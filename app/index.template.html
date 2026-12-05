@@ -1856,7 +1856,9 @@ const readJSON=id=>{try{const d=JSON.parse(document.getElementById(id).textConte
 const SER_STATUS={watching:"дивлюсь зараз",rewatch:"передивляюсь",rewatching:"передивляюсь",rewatched:"передивилась","re-watched":"передивилась",dropped:"кинула",paused:"на паузі","on hold":"на паузі",finished:"подивилась","want to watch":"хочу подивитись","plan to watch":"хочу подивитись","to watch":"хочу подивитись","want to rewatch":"хочу передивитись","want to re-watch":"хочу передивитись","to rewatch":"хочу передивитись"};
 // фільми: оцінки з MUBI + нотатки з папки Films; фільм з нотаткою відкриває нотатку, решта — MUBI
 function filmList(){const bare=t=>String(t||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,""),mubi=readJSON("films-data").map(f=>({...f}));
-  NOTES.filter(n=>n.folder==="Films").forEach(n=>{const m=n.film||{};
+  NOTES.filter(n=>n.folder==="Films").forEach(n=>{const m={...(n.film||{})};
+    // своя картинка: cover/poster або перша картинка в тексті нотатки — вона стоїть замість постера MUBI
+    const img=(n.html.match(/<img[^>]*\ssrc="([^"]+)"/)||[])[1];if(!m.own&&img){m.cover=encodeURI(decodeURI(img.replace(/&amp;/g,"&")));m.own=true}
     const hit=mubi.find(f=>bare(f.title)===bare(n.title)&&(!m.year||!f.year||Math.abs(f.year-m.year)<=1));
     if(hit){hit.note=n.id;if(!hit.rating&&m.rating)hit.rating=m.rating;if(m.cover&&(m.own||!hit.cover))hit.cover=m.cover;if(!hit.directors.length&&m.directors)hit.directors=m.directors;return}
     mubi.push({title:n.title,year:m.year||null,directors:m.directors||[],genres:[],rating:m.rating||null,cover:m.cover||null,note:n.id,
