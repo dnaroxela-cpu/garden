@@ -77,4 +77,4 @@ async function resolveFilms(OUT) {
 
 const visibleFilms = films => films.filter(f => !f.series).map(f => ({ ...f, genres: tidyGenres(f.genres) }));
 
-module.exports = { resolveFilms, visibleFilms };
+module.exports = { resolveFilms, visibleFilms, itunesPoster };

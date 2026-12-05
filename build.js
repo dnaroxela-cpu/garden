@@ -49,6 +49,8 @@ const SECTIONS = [
   ['Literature Notes/Books', 'Book Reviews'], // Полиця → книжки
   ['Literature Notes/Links', 'Links'],        // Полиця → посилання
   ['Literature Notes/Articles', 'Articles'],  // Полиця → статті
+  ['Literature Notes/Films', 'Films'],        // Полиця → фільми (разом з оцінками з MUBI)
+  ['Films', 'Films'],
   ['Permanent notes', 'Blog Notes'],          // Есеї
   ['Fleeting Notes', 'Seeds'],                // Сад → чернетки
   ['Book Reviews', 'Book Reviews'], ['Blog Notes', 'Blog Notes'], ['Seeds', 'Seeds'], // старі назви
@@ -1461,7 +1463,7 @@ async function resolveSeriesCovers(series) {
   return series;
 }
 
-const { resolveFilms, visibleFilms } = require('./films');
+const { resolveFilms, visibleFilms, itunesPoster } = require('./films');
 const { wikiLookup, tidyGenres } = require('./wiki');
 
 function redirectPage(target, title) {
@@ -1763,6 +1765,26 @@ async function buildApp(files, coversCache) {
     rl.want = piles.filter(p => p.items.length);
     const miss = rl.want.flatMap(p => p.items).filter(i => !i.cover).map(i => i.title);
     if (miss.length) console.log(`📚 «Хочу прочитати» без обкладинки: ${miss.join('; ')}`);
+  }
+  // фільми з папки Films: рік, режисер, оцінка й постер для вкладки «Фільми» на Полиці (поруч з оцінками з MUBI)
+  // постер: властивість cover/poster → app/covers/<slug>.* → iTunes (кеш film:Назва); якщо фільм є на MUBI, сайт візьме постер звідти
+  for (const n of data) {
+    if (n.folder !== 'Films') continue;
+    const file = notes.find(f => path.basename(f.slug) === n.id), fm = file.fm || {};
+    const one = v => { while (Array.isArray(v)) v = v[0]; return v == null || v === '' ? null : v; };
+    const list = v => [].concat(v || []).flatMap(x => String(x).split(/\s*,\s*/)).map(x => x.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).trim()).filter(Boolean);
+    const year = +(file.year || one(fm.release) || 0) || null;
+    const r = one(fm.rating ?? fm.Rating ?? fm.оцінка ?? fm.score);
+    const rating = r == null ? null : (parseFloat(String(r).replace(',', '.')) || null);
+    const watched = one(fm.watched ?? fm.Watched ?? fm.переглянуто ?? fm.seen);
+    let cover = fmCover(file) || ownCover(n.id);
+    if (!cover) {
+      const key = 'film:' + file.title;
+      if (!mediaCache[key]) { const c = await itunesPoster(file.title, year); if (c) mediaCache[key] = c; }
+      cover = mediaCache[key] || null;
+    }
+    n.film = { year, directors: list(fm.directors || fm.director || fm.Director || fm.режисер || file.author),
+      rating, watched: watched ? (watched instanceof Date ? watched.toISOString() : String(watched)).slice(0, 10) : null, cover };
   }
   saveCoversCache(mediaCache);
 
