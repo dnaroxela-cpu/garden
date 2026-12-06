@@ -680,7 +680,11 @@ body.on-note footer{margin-top:24px}
 .grp.full{flex:1 1 100%}
 .grp.now .row-sp{gap:28px 14px}
 .hcover.shelf-now{height:240px}
-.hcover.shelf-now[aria-expanded="true"]{outline:2px solid var(--ink);outline-offset:3px}
+/* вибрана книжка чи стаття: сяйво «Лагуна», кольори повільно обходять обкладинку (замість колишньої рамки) */
+.hcover.shelf-now[aria-expanded="true"]{--in:inset 5px 0 0 rgba(0,0,0,.16);animation:halo 6s linear infinite}
+@keyframes halo{0%,100%{box-shadow:var(--in,0 0 transparent),-10px -4px 26px #1fe0cfcc,10px 4px 26px #ff2e93cc,0 14px 30px #7d63ffcc}
+  33%{box-shadow:var(--in,0 0 transparent),4px -10px 26px #3fa7ffcc,-6px 10px 26px #1fe0cfcc,10px 4px 30px #ff2e93cc}
+  66%{box-shadow:var(--in,0 0 transparent),10px 4px 26px #7d63ffcc,-10px -4px 26px #ff2e93cc,0 -10px 30px #3fa7ffcc}}
 @media (max-width:600px){.hcover.shelf-now{height:190px}}
 .yr-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-bottom:10px;margin-bottom:6px;border-bottom:1px dotted var(--muted)}
 .yr-h b{font-family:var(--f-display);font-weight:700;font-size:22px}
@@ -688,7 +692,7 @@ body.on-note footer{margin-top:24px}
 .sp-y{font-family:var(--f-mono);font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .spine{transition:translate .2s ease}
 .spine:hover{transform:none;translate:0 -8px}
-.spine[aria-expanded="true"]{transform:none;translate:0 -16px;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--ink)}
+.spine[aria-expanded="true"]{transform:none;translate:0 -16px;animation:halo 6s linear infinite}
 .tl-wrap{overflow-x:auto;padding:24px 0 8px;margin-top:8px}
 .tl{position:relative;height:360px}
 .tl .axis{position:absolute;left:0;right:0;bottom:30px;height:2px;background:var(--rainbow)}
@@ -740,7 +744,8 @@ body.book-open .shelf-drawer{transform:none}
 .acard{display:flex;flex-direction:column;gap:14px;text-align:left;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;font:inherit;outline-offset:6px;min-width:0}
 .acover{position:relative;aspect-ratio:2/3;display:flex;align-items:flex-end;padding:18px;border-radius:3px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.12);transition:translate .2s ease}
 .acard:hover .acover,.acard:focus-visible .acover{translate:0 -8px}
-.acard[aria-expanded="true"] .acover{outline:2px solid var(--ink);outline-offset:3px}
+.acard[aria-expanded="true"] .acover{animation:halo 6s linear infinite}
+@media (prefers-reduced-motion:reduce){.spine[aria-expanded="true"],.hcover.shelf-now[aria-expanded="true"],.acard[aria-expanded="true"] .acover{animation:none;box-shadow:var(--in,0 0 transparent),-10px -4px 26px #1fe0cfcc,10px 4px 26px #ff2e93cc,0 14px 30px #7d63ffcc}}
 .acover .a-t{font-family:'Onest',system-ui,sans-serif;font-weight:700;letter-spacing:-.015em;font-size:21px;line-height:1.12;overflow-wrap:normal;word-break:normal;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}
 .acover .a-t.m{font-size:18px}.acover .a-t.l{font-size:15px}
 .acover .a-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
