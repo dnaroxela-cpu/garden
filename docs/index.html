@@ -201,7 +201,11 @@ nav button[aria-current="page"]{color:var(--ink)}
 .prose table{border-collapse:collapse;display:block;overflow-x:auto;font-size:15px}
 .prose td,.prose th{border:1px solid var(--rule);padding:6px 10px;text-align:left}
 .prose hr{border:0;border-top:1px solid var(--rule);margin:2em 0}
-.prose mark{background:linear-gradient(90deg,#ff2e93,#ff8a00,#ffe100,#1fe0cf,#7d63ff);color:#141414;padding:2px 4px;border-radius:0;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.prose mark{background:linear-gradient(90deg,#1fe0cf,#3fa7ff,#7d63ff,#ff2e93) 0 0/100% 100% no-repeat;color:#141414;padding:2px 4px;border-radius:0;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+/* «Лагуна»: фарба наноситься зліва направо, коли виділення вперше з'являється на екрані (markReveal() у скрипті) */
+.mk-on .prose mark{background-size:0% 100%;color:inherit;transition:background-size 1.4s cubic-bezier(.6,.1,.2,1),color .4s .3s}
+.mk-on .prose mark.in{background-size:100% 100%;color:#141414}
+@media (prefers-reduced-motion:reduce){.mk-on .prose mark{background-size:100% 100%;color:#141414;transition:none}}
 .prose sup a{text-decoration:none}
 /* сноски: номер у тексті — надрядковий, клік веде до сноски внизу нотатки й назад */
 .fn-ref{font-family:var(--f-mono);font-size:.62em;vertical-align:super;line-height:0;margin-left:1px;padding:0 2px;cursor:pointer;color:var(--ink);border-radius:2px;background:var(--accent-soft)}
@@ -2302,6 +2306,16 @@ $("#mode").onclick=e=>{
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
 addEventListener("resize",()=>{drawAll();if(!$("#v-note").hidden)renderNote();if(!$("#v-shelf").hidden&&arrange==="timeline")renderBooks()});
 document.fonts&&document.fonts.ready.then(drawAll);
+
+// ==виділення== проявляються, коли вперше видно на екрані; вже показані (за текстом) більше не анімуються
+(function markReveal(){
+  if(!("IntersectionObserver" in window)||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  document.documentElement.classList.add("mk-on");
+  const seen=new Set(),key=m=>m.textContent.slice(0,80);
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const m=e.target;io.unobserve(m);seen.add(key(m));setTimeout(()=>m.classList.add("in"),250)}),{threshold:.5});
+  const scan=()=>document.querySelectorAll(".prose mark:not(.in):not([data-mk])").forEach(m=>{m.dataset.mk="";if(seen.has(key(m)))m.classList.add("in");else io.observe(m)});
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+})();
 </script>
 </body>
 </html>
