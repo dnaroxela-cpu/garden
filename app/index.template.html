@@ -732,7 +732,8 @@ body.on-note footer{margin-top:24px}
 .bk-spine.plain .bk-in{padding:16px 0 30px}.bk-spine.long b{font-size:12px}
 .bk[aria-expanded="true"] .bk-front{--in:inset 4px 0 0 rgba(0,0,0,.14);animation:halo 6s linear infinite}
 .bs-row:has(.bk[aria-expanded="true"]){overflow-y:visible;padding-bottom:0}
-.bs-head + .bs-row + .shelf-bar{padding-top:18px}
+.bs-head + .bs-row + .shelf-bar{padding-top:18px;justify-content:flex-start}
+.bs-head + .bs-row + .shelf-bar>.mono{margin-left:auto}
 @media (max-width:719px){.bs-row{justify-content:flex-start;padding-top:32px}.bk-cell{perspective:1100px}}
 @media (prefers-reduced-motion:reduce){.bk-cell,.bk,.bk-box{transition:none}.bk[aria-expanded="true"] .bk-front{animation:none}}
 .tl{position:relative;height:360px}
@@ -1777,6 +1778,11 @@ const BK=()=>matchMedia("(max-width:719px)").matches?.78:1;   // на телеф
 const SH=b=>Math.round(b.h*1.25*BK()),SW=b=>Math.round((30+40*Math.sqrt(words(b)/maxW))*BK()),FW=b=>Math.round(SH(b)*.66);
 const TILT=b=>{const k=hash(b.id+"/tilt")%7;return k===1?-4:k===4?3:0};
 let bsActive=null;
+// сортування в режимі «як на полиці» (вибір пам'ятається в localStorage `shelf-sort`)
+const BSORT={year:["роком видання ↑",(a,b)=>(a.year||9999)-(b.year||9999)],"year-d":["роком видання ↓",(a,b)=>(b.year||0)-(a.year||0)],
+  read:["коли прочитала",(a,b)=>b.readSort-a.readSort],color:["кольором",(a,b)=>a.hue-b.hue],length:["товщиною",(a,b)=>words(b)-words(a)],
+  title:["назвою",(a,b)=>short(a.title).localeCompare(short(b.title),"uk")],author:["автором",(a,b)=>(a.author||"я").localeCompare(b.author||"я","uk")||(a.year||0)-(b.year||0)]};
+let bsSort=(()=>{try{const v=localStorage.getItem("shelf-sort");return BSORT[v]?v:"year"}catch(e){return"year"}})();
 function bookSpineFace(b){
   const t=short(b.title).split(/[.:]/)[0].trim(),v=hash(b.id+"/spine")%4,h=SH(b),w=SW(b),c=`color:${b.spine[1]}`;
   if(t.length<=16&&v<2){const fs=Math.max(14,Math.min(w*.74,(h-44)/(t.length*.64)));
@@ -1787,7 +1793,7 @@ function bookSpineFace(b){
   return `<span class="bk-spine plain${long?" long":""}" style="background:${b.spine[0]};${c}"><span class="bk-in"><b>${esc(t)}</b>${long?"":`<small>${au}</small>`}</span>${b.year?`<em>${b.year}</em>`:""}</span>`;
 }
 function bookShelfHTML(){
-  const list=[...BOOKS].sort((a,b)=>(a.year||9999)-(b.year||9999)),open=shelfStack&&shelfStack.ids[0];
+  const list=[...BOOKS].sort(BSORT[bsSort][1]),open=shelfStack&&shelfStack.ids[0];
   if(bsActive&&!BY[bsActive])bsActive=null;if(open)bsActive=open;
   return `<div class="bs-row" role="list">${list.map(b=>{const t=TILT(b),face=b.reading||b.id===bsActive,title=short(b.title),tl=title.length;
     return `<div class="bk-cell${face?" face":""}${t?` tilt${t<0?" tl":" tr"}`:""}" role="listitem" data-cell="${b.id}"${b.reading?' data-now="1"':""} style="--sw:${SW(b)}px;--fw:${FW(b)}px;--h:${SH(b)}px;--tilt:${t}deg">
@@ -1881,8 +1887,13 @@ function renderBooks(){
   const bar=`<div class="shelf-bar"><label class="arrsel"><span class="label">Розставити</span><select id="arrsel">${Object.entries(ARR).map(([k,v])=>`<option value="${k}"${k===arrange?" selected":""}>${v}</option>`).join("")}</select></label>
     <span class="mono">${BOOKS.length} конспектів · ${BOOKS.reduce((s,b)=>s+words(b),0).toLocaleString("uk-UA")} слів · ${Math.min(...years)}–${Math.max(...years)}</span></div>`;
   if(arrange==="shelf"){
-    box.innerHTML=`<header class="bs-head"><p class="bs-over">${BOOKS.length} ${plural(BOOKS.length,"книжка","книжки","книжок")} · ${Math.min(...years)}–${Math.max(...years)}</p><h2 class="bs-title">Особиста<br>полиця</h2></header>${bookShelfHTML()}${bar}`;
-    const row=box.querySelector(".bs-row"),f=row.querySelector(".face");if(f&&row.scrollWidth>row.clientWidth)row.scrollLeft=f.offsetLeft-row.clientWidth/2+f.offsetWidth/2;
+    const was=new Map([...box.querySelectorAll(".bk-cell")].map(c=>[c.dataset.cell,c.getBoundingClientRect().left]));
+    const sortSel=`<label class="arrsel"><span class="label">Сортувати</span><select id="bssort">${Object.entries(BSORT).map(([k,[v]])=>`<option value="${k}"${k===bsSort?" selected":""}>${v}</option>`).join("")}</select></label>`;
+    box.innerHTML=`<header class="bs-head"><p class="bs-over">${BOOKS.length} ${plural(BOOKS.length,"книжка","книжки","книжок")} · ${Math.min(...years)}–${Math.max(...years)}</p><h2 class="bs-title">Особиста<br>полиця</h2></header>${bookShelfHTML()}${bar.replace("</label>","</label>"+sortSel)}`;
+    const row=box.querySelector(".bs-row"),f=row.querySelector(".face");if(f&&row.scrollWidth>row.clientWidth&&!was.size)row.scrollLeft=f.offsetLeft-row.clientWidth/2+f.offsetWidth/2;
+    // FLIP: після нового сортування книжки переїжджають на свої місця
+    if(was.size&&!matchMedia("(prefers-reduced-motion: reduce)").matches)row.querySelectorAll(".bk-cell").forEach((c,i)=>{const a=was.get(c.dataset.cell);if(a==null)return;const dx=a-c.getBoundingClientRect().left;if(Math.abs(dx)<1)return;
+      c.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],{duration:700+i*12,easing:"cubic-bezier(.2,.8,.2,1)"})});
     return}
   let h=bar;
   const cardsHTML=()=>`<div class="agrid">${[...BOOKS].sort((a,b)=>(b.reading-a.reading)||b.readSort-a.readSort).map(b=>{const t=short(b.title).length;
@@ -1902,7 +1913,8 @@ const shelfStack=new Stack($("#shelf-panes"),{closeFirst:true,onEmpty:()=>{docum
 $("#t-books").addEventListener("pointerover",e=>{const sp=e.target.closest(".spine");if(sp)drawThreads(sp)});
 $("#t-books").addEventListener("pointerout",e=>{const sp=e.target.closest(".spine");if(sp&&!sp.contains(e.relatedTarget))drawThreads(null)});
 $("#t-books").addEventListener("focusin",e=>{const sp=e.target.closest(".spine");if(sp)drawThreads(sp)});
-$("#t-books").addEventListener("change",e=>{if(e.target.id==="arrsel"){arrange=e.target.value;renderBooks()}});
+$("#t-books").addEventListener("change",e=>{if(e.target.id==="arrsel"){arrange=e.target.value;renderBooks()}
+  if(e.target.id==="bssort"){bsSort=e.target.value;try{localStorage.setItem("shelf-sort",bsSort)}catch(_){}renderBooks()}});
 // «як на полиці»: мишка — книжка повертається обкладинкою після короткої паузи над нею; дотик — перший дотик повертає, другий відкриває
 {let tm=0,ptr="mouse";const tb=$("#t-books");
   tb.addEventListener("pointerdown",e=>{ptr=e.pointerType},true);
