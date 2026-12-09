@@ -694,6 +694,47 @@ body.on-note footer{margin-top:24px}
 .spine:hover{transform:none;translate:0 -8px}
 .spine[aria-expanded="true"]{transform:none;translate:0 -16px;animation:halo 6s linear infinite}
 .tl-wrap{overflow-x:auto;padding:24px 0 8px;margin-top:8px}
+/* «як на полиці»: великий заголовок і один рядок 3D-книжок на всю ширину екрана */
+.bs-head{text-align:center;padding-top:clamp(24px,4.5vh,52px)}
+.bs-over{margin:0 0 10px;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bs-title{margin:0;font-family:'Spectral',Georgia,serif;font-weight:300;font-size:clamp(40px,min(6.6vw,11vh),104px);line-height:.94;letter-spacing:-.015em;text-transform:uppercase}
+.bs-row{display:flex;align-items:flex-end;justify-content:safe center;gap:5px;overflow-x:auto;overflow-y:hidden;margin:clamp(8px,2vh,20px) calc(var(--g)*-1) 0;padding:44px var(--g) 0;border-bottom:1px solid var(--ink);scrollbar-width:none}
+.bs-row::-webkit-scrollbar{display:none}
+.bk-cell{--e:cubic-bezier(.65,0,.25,1);flex:none;position:relative;width:var(--sw);height:var(--h);perspective:1600px;transition:width .75s var(--e),margin .75s var(--e)}
+.bk-cell.face{width:var(--fw)}
+.bk-cell.tl{margin-left:calc(var(--h)*.075)}.bk-cell.tr{margin-right:calc(var(--h)*.06)}
+.bk{all:unset;position:absolute;inset:0;cursor:pointer;transform-style:preserve-3d;transform:rotate(var(--tilt));transition:transform .75s var(--e)}
+.bk-cell.tl .bk{transform-origin:100% 100%}.bk-cell.tr .bk{transform-origin:0 100%}
+.bk-cell.face .bk{transform:none}.bk-cell.face.tilt{margin-inline:0}
+.bk:focus-visible .bk-box{outline:2px solid var(--ink);outline-offset:4px}
+.bk-box{position:absolute;bottom:0;left:50%;width:var(--fw);height:var(--h);margin-left:calc(var(--fw)/-2);transform-style:preserve-3d;
+  transform:translateZ(calc(var(--fw)/-2)) rotateY(90deg);transition:transform .75s var(--e)}
+.bk-cell.face .bk-box{transform:translateZ(calc(var(--sw)/-2)) rotateY(0deg)}
+.bk-box>span{position:absolute;top:0;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.bk-front{left:0;width:var(--fw);transform:translateZ(calc(var(--sw)/2));display:flex;flex-direction:column;justify-content:space-between;padding:16px 14px;box-shadow:inset 4px 0 0 rgba(0,0,0,.14)}
+.bk-front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bk-ft{font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.08;overflow-wrap:break-word;hyphens:auto}
+.bk-ft.m{font-size:17px}.bk-ft.l{font-size:14px}
+.bk-fa{font-family:var(--f-display);font-size:11px;line-height:1.3;opacity:.8}
+.bk-spine,.bk-pages{left:calc((var(--fw) - var(--sw))/2);width:var(--sw)}
+.bk-spine{transform:rotateY(-90deg) translateZ(calc(var(--fw)/2));box-shadow:inset 2px 0 0 rgba(255,255,255,.12),inset -3px 0 0 rgba(0,0,0,.12)}
+.bk-pages{transform:rotateY(90deg) translateZ(calc(var(--fw)/2));background:repeating-linear-gradient(90deg,#f4f1e8 0 2px,#ddd8c9 2px 3px)}
+/* корінець: текст знизу вгору; назва — біля низу, автор — угорі */
+.bk-in{position:absolute;inset:0;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 0}
+.bk-in b{font-family:var(--f-display);font-weight:500;font-size:13px;line-height:1.15;max-block-size:100%;overflow:hidden;text-align:start}
+.bk-in small{font-family:var(--f-display);font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-block-size:42%;flex:none}
+.bk-spine.big .bk-in{justify-content:center;padding:20px 0}
+.bk-spine.big b{font-weight:700;text-transform:uppercase;letter-spacing:.03em;line-height:1;white-space:nowrap}
+.bk-spine.band .bk-in{padding:0 0 16px}
+.bk-spine.band b{text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.bk-spine.band i{font-style:normal;font-family:var(--f-display);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:12px 0;inline-size:30%;min-inline-size:64px;text-align:center;align-self:stretch;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.bk-spine em{position:absolute;left:0;right:0;top:10px;text-align:center;font:400 9px/1 var(--f-mono);font-style:normal;opacity:.7}
+.bk-spine.plain .bk-in{padding:16px 0 30px}.bk-spine.long b{font-size:12px}
+.bk[aria-expanded="true"] .bk-front{--in:inset 4px 0 0 rgba(0,0,0,.14);animation:halo 6s linear infinite}
+.bs-row:has(.bk[aria-expanded="true"]){overflow-y:visible;padding-bottom:0}
+.bs-head + .bs-row + .shelf-bar{padding-top:18px}
+@media (max-width:719px){.bs-row{justify-content:flex-start;padding-top:32px}.bk-cell{perspective:1100px}}
+@media (prefers-reduced-motion:reduce){.bk-cell,.bk,.bk-box{transition:none}.bk[aria-expanded="true"] .bk-front{animation:none}}
 .tl{position:relative;height:360px}
 .tl .axis{position:absolute;left:0;right:0;bottom:30px;height:2px;background:var(--rainbow)}
 .tl .tick{position:absolute;bottom:6px;transform:translateX(-50%);font-family:var(--f-mono);font-size:11px;color:var(--muted)}
@@ -1728,8 +1769,38 @@ BOOKS.forEach(b=>{const k=Object.keys(READ).find(k=>b.title.startsWith(k)),r=k&&
   else{const d=new Date(b.date);b.readYear=d.getFullYear();b.readExact=false;b.readSort=b.date;b.readLabel=d.toLocaleDateString("uk-UA",{month:"short"})}});
 BOOKS.forEach((b,i)=>{b.spine=SPINES[i%SPINES.length];b.w=Math.round(24+40*Math.sqrt(words(b)/maxW));b.h=200+hash(b.id)%70;
   const m=(b.book||"").match(/·\s*(\d{4})/);b.year=m?+m[1]:null;b.author=(b.book||"").split("·")[0].trim();const[h,s,l]=hsl(b.spine[0]);b.hue=s<.18?400+l*100:h});
-const ARR={cards:"картками",read:"коли прочитала",color:"кольором",year:"роком видання",topic:"темою",length:"товщиною",timeline:"на шкалі часу"};
-let arrange="year";   // Полиця завжди відкривається «роком видання»; вибір у фільтрі не запам'ятовується
+const ARR={shelf:"як на полиці",cards:"картками",read:"коли прочитала",color:"кольором",year:"роком видання",topic:"темою",length:"товщиною",timeline:"на шкалі часу"};
+let arrange="shelf";   // Полиця завжди відкривається «як на полиці»; вибір у фільтрі не запам'ятовується
+// «як на полиці»: один рядок книжок за роком видання; книжка — 3D-блок (корінець, обкладинка, зріз сторінок),
+// наведена (або відкрита) і «читаю зараз» повертаються обкладинкою вперед
+const BK=()=>matchMedia("(max-width:719px)").matches?.78:1;   // на телефоні книжки менші
+const SH=b=>Math.round(b.h*1.25*BK()),SW=b=>Math.round((30+40*Math.sqrt(words(b)/maxW))*BK()),FW=b=>Math.round(SH(b)*.66);
+const TILT=b=>{const k=hash(b.id+"/tilt")%7;return k===1?-4:k===4?3:0};
+let bsActive=null;
+function bookSpineFace(b){
+  const t=short(b.title).split(/[.:]/)[0].trim(),v=hash(b.id+"/spine")%4,h=SH(b),w=SW(b),c=`color:${b.spine[1]}`;
+  if(t.length<=16&&v<2){const fs=Math.max(14,Math.min(w*.74,(h-44)/(t.length*.64)));
+    return `<span class="bk-spine big" style="background:${b.spine[0]};${c}"><span class="bk-in"><b style="font-size:${fs.toFixed(1)}px">${esc(t)}</b></span></span>`}
+  const au=esc((b.author||"").split(/,| and | і /)[0].trim());
+  if(v===2)return `<span class="bk-spine band" style="background:${b.spine[0]};${c}"><span class="bk-in"><b>${esc(t)}</b><i style="background:${b.spine[1]};color:${b.spine[0]}">${au||"·"}</i></span></span>`;
+  const long=t.length*7.4>(h-60)*Math.max(1,Math.floor((w-10)/15));   // довга назва не влазить поруч з автором — автора на корінці немає
+  return `<span class="bk-spine plain${long?" long":""}" style="background:${b.spine[0]};${c}"><span class="bk-in"><b>${esc(t)}</b>${long?"":`<small>${au}</small>`}</span>${b.year?`<em>${b.year}</em>`:""}</span>`;
+}
+function bookShelfHTML(){
+  const list=[...BOOKS].sort((a,b)=>(a.year||9999)-(b.year||9999)),open=shelfStack&&shelfStack.ids[0];
+  if(bsActive&&!BY[bsActive])bsActive=null;if(open)bsActive=open;
+  return `<div class="bs-row" role="list">${list.map(b=>{const t=TILT(b),face=b.reading||b.id===bsActive,title=short(b.title),tl=title.length;
+    return `<div class="bk-cell${face?" face":""}${t?` tilt${t<0?" tl":" tr"}`:""}" role="listitem" data-cell="${b.id}"${b.reading?' data-now="1"':""} style="--sw:${SW(b)}px;--fw:${FW(b)}px;--h:${SH(b)}px;--tilt:${t}deg">
+      <button class="bk" data-book="${b.id}" aria-expanded="${open===b.id}" aria-label="${esc(title)}${b.author?" — "+esc(b.author):""}${b.year?", "+b.year:""}${b.reading?" (читаю зараз)":""}"><span class="bk-box">
+      <span class="bk-front" style="background:${b.spine[0]};color:${b.spine[1]}"><span class="bk-ft${tl>60?" l":tl>30?" m":""}">${esc(title)}</span><span class="bk-fa">${esc(b.author||"")}</span>${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>
+      ${bookSpineFace(b)}<span class="bk-pages"></span></span></button></div>`}).join("")}</div>`;
+}
+// відкрита книжка не ховається під панеллю нотатки: рядок прокручується до неї (ще раз — коли вона розвернулась)
+function bsReveal(id){const row=document.querySelector("#t-books .bs-row");if(!row)return;
+  const go=()=>{const c=row.querySelector(`[data-cell="${CSS.escape(id)}"]`);if(c)row.scrollTo({left:c.offsetLeft-row.offsetLeft-(row.clientWidth-c.offsetWidth)/2,behavior:"smooth"})};
+  requestAnimationFrame(go);setTimeout(go,800)}
+function bsSet(id){if(bsActive===id)return;bsActive=id;
+  document.querySelectorAll("#t-books .bk-cell").forEach(c=>c.classList.toggle("face",c.dataset.now==="1"||c.dataset.cell===id))}
 const spineHTML=(b,extra="")=>`<button class="spine" data-book="${b.id}" aria-expanded="${shelfStack&&shelfStack.ids[0]===b.id}" style="background:${b.spine[0]};color:${b.spine[1]};width:${b.w}px;height:${b.h}px;${extra}" title="${esc(short(b.title))}${b.author?" — "+esc(b.author):""}${b.year?", "+b.year:""}"><span>${esc(short(b.title).split(/[.:]/)[0])}</span></button>`;
 const coverHTML=b=>`<button class="hcover shelf-now" data-book="${b.id}" aria-expanded="${shelfStack&&shelfStack.ids[0]===b.id}" style="background:${b.spine[0]}" title="${esc(short(b.title))}${b.author?" — "+esc(b.author):""}${b.year?", "+b.year:""}"><span class="ph" style="color:${b.spine[1]}">${esc(short(b.title).split(/[.:]/)[0])}</span>${b.cover?`<img src="${esc(b.cover)}" alt="${esc(short(b.title))}" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</button>`;
 function groups(){
@@ -1807,8 +1878,13 @@ function renderBooks(){
   const box=$("#t-books");
   const before=new Map([...box.querySelectorAll(".spine")].map(s=>[s.dataset.book,s.getBoundingClientRect()]));
   const years=BOOKS.filter(b=>b.year).map(b=>b.year);
-  let h=`<div class="shelf-bar"><label class="arrsel"><span class="label">Розставити</span><select id="arrsel">${Object.entries(ARR).map(([k,v])=>`<option value="${k}"${k===arrange?" selected":""}>${v}</option>`).join("")}</select></label>
+  const bar=`<div class="shelf-bar"><label class="arrsel"><span class="label">Розставити</span><select id="arrsel">${Object.entries(ARR).map(([k,v])=>`<option value="${k}"${k===arrange?" selected":""}>${v}</option>`).join("")}</select></label>
     <span class="mono">${BOOKS.length} конспектів · ${BOOKS.reduce((s,b)=>s+words(b),0).toLocaleString("uk-UA")} слів · ${Math.min(...years)}–${Math.max(...years)}</span></div>`;
+  if(arrange==="shelf"){
+    box.innerHTML=`<header class="bs-head"><p class="bs-over">${BOOKS.length} ${plural(BOOKS.length,"книжка","книжки","книжок")} · ${Math.min(...years)}–${Math.max(...years)}</p><h2 class="bs-title">Особиста<br>полиця</h2></header>${bookShelfHTML()}${bar}`;
+    const row=box.querySelector(".bs-row"),f=row.querySelector(".face");if(f&&row.scrollWidth>row.clientWidth)row.scrollLeft=f.offsetLeft-row.clientWidth/2+f.offsetWidth/2;
+    return}
+  let h=bar;
   const cardsHTML=()=>`<div class="agrid">${[...BOOKS].sort((a,b)=>(b.reading-a.reading)||b.readSort-a.readSort).map(b=>{const t=short(b.title).length;
     return `<button class="acard" data-book="${b.id}" aria-expanded="${shelfStack&&shelfStack.ids[0]===b.id}" aria-label="${esc(short(b.title))}${b.author?" — "+esc(b.author):""}"><span class="acover" style="background:${b.spine[0]};color:${b.spine[1]}">
       <span class="a-t${t>70?" l":t>34?" m":""}">${esc(short(b.title))}</span>${b.cover?`<img class="a-img" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>
@@ -1827,11 +1903,19 @@ $("#t-books").addEventListener("pointerover",e=>{const sp=e.target.closest(".spi
 $("#t-books").addEventListener("pointerout",e=>{const sp=e.target.closest(".spine");if(sp&&!sp.contains(e.relatedTarget))drawThreads(null)});
 $("#t-books").addEventListener("focusin",e=>{const sp=e.target.closest(".spine");if(sp)drawThreads(sp)});
 $("#t-books").addEventListener("change",e=>{if(e.target.id==="arrsel"){arrange=e.target.value;renderBooks()}});
+// «як на полиці»: мишка — книжка повертається обкладинкою після короткої паузи над нею; дотик — перший дотик повертає, другий відкриває
+{let tm=0,ptr="mouse";const tb=$("#t-books");
+  tb.addEventListener("pointerdown",e=>{ptr=e.pointerType},true);
+  tb.addEventListener("pointerover",e=>{const c=e.target.closest(".bk-cell");if(!c||e.pointerType!=="mouse")return;clearTimeout(tm);tm=setTimeout(()=>bsSet(c.dataset.cell),140)});
+  tb.addEventListener("pointerout",e=>{const c=e.target.closest(".bk-cell");if(c&&!c.contains(e.relatedTarget))clearTimeout(tm)});
+  tb.addEventListener("focusin",e=>{const c=e.target.closest(".bk-cell");if(c&&e.target.matches(":focus-visible"))bsSet(c.dataset.cell)});   // лише з клавіатури: при дотику фокус приходить раніше за клік
+  tb.addEventListener("click",e=>{const c=e.target.closest(".bk-cell");if(c&&e.detail&&ptr!=="mouse"&&!c.classList.contains("face")){e.stopImmediatePropagation();bsSet(c.dataset.cell)}},true)}
 $("#t-books").addEventListener("click",e=>{
   const on=e.target.closest("[data-open-note]");if(on){e.preventDefault();e.stopPropagation();document.body.classList.add("book-open");shelfStack.set([on.dataset.openNote]);return}
   const s=e.target.closest("[data-book]");if(!s)return;
+  if(s.classList.contains("bk"))bsSet(s.dataset.book);
   if(shelfStack.ids[0]===s.dataset.book&&document.body.classList.contains("book-open")){shelfStack.ids=[];document.body.classList.remove("book-open");renderBooks();return}
-  document.body.classList.add("book-open");shelfStack.set([s.dataset.book]);});
+  document.body.classList.add("book-open");shelfStack.set([s.dataset.book]);if(s.classList.contains("bk"))bsReveal(s.dataset.book)});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("book-open")){shelfStack.ids=[];document.body.classList.remove("book-open");renderBooks()}});
 renderBooks();
 function wantHTML(){
@@ -2310,6 +2394,7 @@ $("#mode").onclick=e=>{
 
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",drawAll);
 addEventListener("resize",()=>{drawAll();if(!$("#v-note").hidden)renderNote();if(!$("#v-shelf").hidden&&arrange==="timeline")renderBooks()});
+matchMedia("(max-width:719px)").addEventListener("change",()=>{if(arrange==="shelf")renderBooks()});
 document.fonts&&document.fonts.ready.then(drawAll);
 
 // ==виділення== проявляються, коли вперше видно на екрані; вже показані (за текстом) більше не анімуються
