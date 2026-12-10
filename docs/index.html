@@ -1084,7 +1084,11 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 .pp a[data-tag]{background:none;margin-right:10px;white-space:nowrap}
 .pp a[data-tag]:last-child{margin-right:0}
 .pp a[data-tag]:hover{text-decoration:underline;text-underline-offset:3px}
-.pp .tdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.tdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+/* теги на картках Саду — як у паспорті нотатки: без #, з крапкою кольору теми */
+.card .c-tags{font-size:12.5px;color:var(--ink);line-height:1.8}
+.card .c-tags .ct{display:inline-block;margin-right:10px;white-space:nowrap}
+.card .c-tags .ct:last-child{margin-right:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1376,7 +1380,7 @@ function renderGarden(){
   $("#sortsel").value=gSort;
   setTimeout(updGardenMap);
   if(!$("#v-garden").hidden)try{history.replaceState(null,"",gardenHash())}catch(e){}
-  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono">${n.tags.map(t=>"#"+t).join(" ")||FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
+  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono${n.tags.length?" c-tags":""}">${n.tags.length?n.tags.map(t=>`<span class="ct">${tagDot(t)}${esc(t)}</span>`).join(""):FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
@@ -1408,12 +1412,15 @@ const linkItem=m=>`<a href="#note" data-note="${m.id}">${esc(short(m.title))}<sm
 const PANE_W=()=>innerWidth<720?innerWidth:600, SPINE=40;
 const narrow=()=>innerWidth<720;
 // «паспорт» нотатки: один тихий рядок під назвою — автор · рік (для книжок), коли оновлено, скільки читати, додаткові властивості з Obsidian, теги
+// кольорова крапка теми (колір теми на мапі) — у паспорті нотатки і на картках Саду
+// (Сад малюється раніше, ніж визначені кольори тем, — тоді крапка дофарбовується одразу після tagHue, див. data-td)
+function tagDot(t){try{return `<i class="tdot" style="background:${rb(tagHue(t))}" aria-hidden="true"></i>`}catch(e){return `<i class="tdot" data-td="${esc(t)}" style="background:var(--muted)" aria-hidden="true"></i>`}}
 function passportHTML(n){
   const parts=[];
   if(n.book)parts.push(`<b>${esc(n.book)}</b>`);
   parts.push(`оновлено ${fmt(n.date,true)}`,`${Math.max(1,Math.round(words(n)/200))} хв читання`);
   (n.props||[]).forEach(([k,v])=>parts.push(`${esc(k)}: <b>${esc(v)}</b>`));
-  if(n.tags.length)parts.push(n.tags.map(t=>{let c="var(--muted)";try{c=rb(tagHue(t))}catch(e){}return `<a href="#garden" data-tag="${esc(t)}"><i class="tdot" style="background:${c}" aria-hidden="true"></i>${esc(t)}</a>`}).join(""));
+  if(n.tags.length)parts.push(n.tags.map(t=>`<a href="#garden" data-tag="${esc(t)}">${tagDot(t)}${esc(t)}</a>`).join(""));
   return `<p class="pp">${parts.map(x=>`<span>${x}</span>`).join(" ")}</p>`;
 }
 function paneHTML(n,i,closable){
@@ -2209,6 +2216,7 @@ const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let MOTION=!REDUCED;
 const TAG_ORDER=TAGS.map(t=>t[0]);
 const tagHue=t=>TAG_ORDER.indexOf(t)/Math.max(TAG_ORDER.length-1,1);
+document.querySelectorAll(".tdot[data-td]").forEach(i=>{i.style.background=rb(tagHue(i.dataset.td));i.removeAttribute("data-td")});
 const maxWords=Math.max(...NOTES.map(words));
 const ALL=(()=>{
   const nodes=NOTES.map(n=>({id:n.id,t:short(n.title),kind:"note",st:n.status,col:n.tags.length?rb(tagHue(n.tags[0])):null,r:3.5+6*Math.sqrt(words(n)/maxWords)}));
