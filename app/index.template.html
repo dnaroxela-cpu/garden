@@ -302,17 +302,19 @@ body{padding-bottom:32px}
 :root[data-dir="index"] .head h1::before{content:"/ "}
 :root[data-dir="index"] .head p{color:var(--muted);max-width:70ch}
 :root[data-dir="index"] .cards{grid-template-columns:1fr;gap:0}
-:root[data-dir="index"] .card{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,220px) 80px;gap:16px;align-items:baseline;padding-block:9px;border-top:1px solid var(--rule)}
+:root[data-dir="index"] .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px) 64px 80px;gap:20px;align-items:baseline;padding-block:9px;border-top:1px solid var(--rule)}
 :root[data-dir="index"] .card .top{display:contents}
-:root[data-dir="index"] .card .top .g{grid-column:1;grid-row:1;white-space:nowrap}
+:root[data-dir="index"] .card .top .g{display:none}
 :root[data-dir="index"] .card .top .mono{grid-column:4;grid-row:1;text-align:right}
-:root[data-dir="index"] .card h3{grid-column:2;grid-row:1;font-size:15px;font-weight:400}
+:root[data-dir="index"] .card h3{grid-column:1;grid-row:1;font-size:15px;font-weight:400}
 :root[data-dir="index"] .card p{display:none}
-:root[data-dir="index"] .card>.mono{grid-column:3;grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:root[data-dir="index"] .card>.mono{grid-column:2;grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.card .c-rt{display:none}
+:root[data-dir="index"] .card>.c-rt{display:block;grid-column:3;grid-row:1;text-align:right;white-space:nowrap}
 :root[data-dir="index"] .card{position:relative;isolation:isolate}
 :root[data-dir="index"] .card::before{content:"";position:absolute;inset:0 calc(-1 * var(--g));z-index:-1;background:linear-gradient(90deg,#ff00801a,#ffe0001a,#7b6cf01a);opacity:0;transition:opacity .15s}
 :root[data-dir="index"] .card:hover::before,:root[data-dir="index"] .card:focus-visible::before{opacity:1}
-@media (max-width:640px){:root[data-dir="index"] .card .top .g{white-space:normal}:root[data-dir="index"] .card{grid-template-columns:90px minmax(0,1fr) 60px}:root[data-dir="index"] .card>.mono{display:none}:root[data-dir="index"] .card .top .mono{grid-column:3}}
+@media (max-width:640px){:root[data-dir="index"] .card{grid-template-columns:minmax(0,1fr) 40px 74px;gap:12px}:root[data-dir="index"] .card .top .mono{white-space:nowrap}:root[data-dir="index"] .card>.mono:not(.c-rt){display:none}:root[data-dir="index"] .card>.c-rt{grid-column:2}:root[data-dir="index"] .card .top .mono{grid-column:3}}
 :root[data-dir="index"] .note h1{font-size:24px;font-weight:500;letter-spacing:0}
 :root[data-dir="index"] .row .t,:root[data-dir="index"] .sec b{font-size:15px}
 :root[data-dir="index"] .quote{font-size:16px;font-style:normal}
@@ -1380,7 +1382,7 @@ function renderGarden(){
   $("#sortsel").value=gSort;
   setTimeout(updGardenMap);
   if(!$("#v-garden").hidden)try{history.replaceState(null,"",gardenHash())}catch(e){}
-  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono${n.tags.length?" c-tags":""}">${n.tags.length?n.tags.map(t=>`<span class="ct">${tagDot(t)}${esc(t)}</span>`).join(""):FOLDER_UA[n.folder]}</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
+  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono c-tags">${n.tags.map(t=>`<span class="ct">${tagDot(t)}${esc(t)}</span>`).join("")}</span><span class="mono c-rt" title="час читання">${Math.max(1,Math.round(words(n)/200))} хв</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
 }
 
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
