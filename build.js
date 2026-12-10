@@ -1658,13 +1658,24 @@ async function mediaInfo(file, id, html, cache) {
   return { cover, kind };
 }
 
-// нотатка-база кейсів (властивість layout: cases або кейси):
-//   текст до першого ## — вступ; кожен ## — кейс: «## 1. Назва (Місце, роки)» — номер прибирається, у дужках місце й роки;
-//   одразу під заголовком необов'язкові рядки `- вада: …` (тип вади — фільтр і групи), `- рік: …`, `- місце: …` (замість дужок);
+// база кейсів — блок у будь-якій нотатці: ````кейси … ```` (чотири лапки, бо всередині може бути ```схема):
+//   текст до першого ## — підпис над картками; кожен ## — кейс: «## 1. Назва (Місце, роки)» — номер прибирається, у дужках місце й роки;
+//   одразу під заголовком необов'язкові рядки `- наслідок: …` (коротко, для прев'ю картки), `- вада: …` (тип вади — фільтр),
+//   `- рік: …`, `- місце: …` (замість дужок);
 //   блок ```схема — реконструкція таблиці: перший рядок — назва таблиці, далі `колонка ТИП`;
 //   `! колонка ТИП` — колонка-винуватиця, `~ колонка …` — колонки, якої не було, `→ текст` — підпис під схемою;
 //   решта — текст кейсу без змін; пункт `* Наслідки для людей: …` / `* Де почитати:` з вкладеним списком стає підрозділом.
-const isCasesNote = file => /^(cases|кейси)$/i.test(String(file.fm.layout || '').trim());
+const CASES_FENCE = /^(`{3,}|~{3,})[ \t]*(?:кейси|cases)[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm;
+function extractCaseBlocks(body) {
+  const blocks = [];
+  const out = body.replace(CASES_FENCE, (all, fence, src) => {
+    const parsed = parseCases(src);
+    if (!parsed) return all;
+    blocks.push(parsed);
+    return `\n<div class="cases" data-cb="${blocks.length - 1}"></div>\n`;
+  });
+  return { body: out, blocks };
+}
 function parseCases(body) {
   const first = body.search(/^##\s/m);
   if (first < 0) return null;
@@ -1680,9 +1691,10 @@ function parseCases(body) {
       if (/\d/.test(tail)) { years = tail.trim(); place = i < 0 ? null : pm[2].slice(0, i).trim(); } else place = pm[2].trim();
     }
     let rest = part.slice(head[0].length).replace(/^\s*\n/, ''), flaw = null, m;
-    while ((m = rest.match(/^[-*]\s*(вада|тип вади|рік|роки|місце|країна):\s*(.+)\n?/i))) {
+    let short = null;
+    while ((m = rest.match(/^[-*]\s*(вада|тип вади|рік|роки|місце|країна|наслідок|коротко):\s*(.+)\n?/i))) {
       const k = m[1].toLowerCase(), v = m[2].trim();
-      if (/вад/.test(k)) flaw = v; else if (/^р/.test(k)) years = v; else place = v;
+      if (/вад/.test(k)) flaw = v; else if (/^р/.test(k)) years = v; else if (/^(н|к)/.test(k)) short = v; else place = v;
       rest = rest.slice(m[0].length);
     }
     let schema = null;
@@ -1712,9 +1724,14 @@ function parseCases(body) {
       out.push(...sub.map(l => l.slice(Math.min(ind, l.match(/^\s*/)[0].length))), '');
       i = j - 1;
     }
+    if (!short) { // без «- наслідок:» — перше речення підрозділу «Наслідки…»
+      const at = out.findIndex(l => /^###\s+Наслідки/i.test(l));
+      const para = at < 0 ? '' : (out.slice(at + 1).find(l => l.trim()) || '');
+      short = (para.match(/^.{20,}?[.!?…](?=\s|$)/) || [para])[0].trim() || null;
+    }
     const y = (years || '').match(/\d{4}/);
     items.push({ id: title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60),
-      title, place, years, y: y ? +y[0] : null, flaw, schema, body: out.join('\n').trim() });
+      title, place, years, y: y ? +y[0] : null, flaw, short, schema, body: out.join('\n').trim() });
   }
   return items.length ? { intro, items } : null;
 }
@@ -1745,10 +1762,10 @@ async function buildApp(files, coversCache) {
     const id = path.basename(file.slug);
     const canvas = canvases[file.title.trim().toLowerCase()];
     const board = !canvas && isBoardNote(file) ? parseBoard(file.body) : null;
-    const cases = !canvas && !board && isCasesNote(file) ? parseCases(file.body) : null;
+    const cb = !canvas && !board ? extractCaseBlocks(file.body) : { body: file.body, blocks: [] };
     // у дошці [[#^id|текст]] веде до цитати на дошці
     const qrefs = s => board || canvas ? s.replace(/\[\[#\^([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, q, t) => `<a href="#" data-q="${q}">${t || q}</a>`) : s;
-    const withWikilinks = convertWikilinks(qrefs(board ? board.intro : cases ? cases.intro : file.body), files);
+    const withWikilinks = convertWikilinks(qrefs(board ? board.intro : cb.body), files);
     const rawFixed = convertEmbeds(withWikilinks, file).replace(/==([^=]+)==/g, (m, t) => '<mark>' + t.replace(MARK_DOTS, '') + '</mark>');
     const rawClean = rawFixed.replace(/(?<![#\n]) *#([\p{L}_][\p{L}\p{N}_-]*)/gu, '').replace(/^\s*#([\p{L}_][\p{L}\p{N}_-]*)(\s|$)/gmu, '');
     const { raw: withFn, footnotes } = extractFootnotes(rawClean, id, board ? footnoteDefs(file.body).defs : {});
@@ -1769,7 +1786,7 @@ async function buildApp(files, coversCache) {
     const isBook = section(file) === 'Book Reviews';
     return {
       id, title: file.title, folder: section(file), tags: file.tags,
-      excerpt: noteExcerpt(board ? board.intro : cases ? cases.intro : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
+      excerpt: noteExcerpt(board ? board.intro : cb.blocks.length ? cb.body : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
       book: isBook ? ([file.author, file.year || bookYear(file.title)].filter(Boolean).join(' · ') || null) : null,
       props: noteProps(file.fm),
       cover: isBook ? (fmCover(file) || ownCover(id) || coversCache[file.title] || null) : null,
@@ -1780,7 +1797,8 @@ async function buildApp(files, coversCache) {
           words: q.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(BOARD_URL, '').split(/\s+/).filter(Boolean).length })),
         edges: board.edges, zones: board.zones,
       } : undefined,
-      cases: cases ? cases.items.map(({ body, ...c }) => ({ ...c, html: block(body) })) : undefined,
+      cases: cb.blocks.length ? cb.blocks.map(b => ({ lead: b.intro.trim() ? inline(b.intro.trim()) : '',
+        items: b.items.map(({ body, short, ...c }) => ({ ...c, short: short ? inline(short) : null, html: block(body) })) })) : undefined,
     };
   });
 
