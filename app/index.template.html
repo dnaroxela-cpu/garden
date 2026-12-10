@@ -302,19 +302,19 @@ body{padding-bottom:32px}
 :root[data-dir="index"] .head h1::before{content:"/ "}
 :root[data-dir="index"] .head p{color:var(--muted);max-width:70ch}
 :root[data-dir="index"] .cards{grid-template-columns:1fr;gap:0}
-:root[data-dir="index"] .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px) 64px 80px;gap:20px;align-items:baseline;padding-block:9px;border-top:1px solid var(--rule)}
+:root[data-dir="index"] .card{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr) 64px 80px;gap:20px;align-items:baseline;padding-block:9px;border-top:1px solid var(--rule)}
 :root[data-dir="index"] .card .top{display:contents}
 :root[data-dir="index"] .card .top .g{display:none}
 :root[data-dir="index"] .card .top .mono{grid-column:4;grid-row:1;text-align:right}
-:root[data-dir="index"] .card h3{grid-column:1;grid-row:1;font-size:15px;font-weight:400}
+:root[data-dir="index"] .card h3{grid-column:2;grid-row:1;font-size:15px;font-weight:400}
 :root[data-dir="index"] .card p{display:none}
-:root[data-dir="index"] .card>.mono{grid-column:2;grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:root[data-dir="index"] .card>.mono{grid-column:1;grid-row:1;overflow:hidden;white-space:nowrap}
 .card .c-rt{display:none}
 :root[data-dir="index"] .card>.c-rt{display:block;grid-column:3;grid-row:1;text-align:right;white-space:nowrap}
 :root[data-dir="index"] .card{position:relative;isolation:isolate}
 :root[data-dir="index"] .card::before{content:"";position:absolute;inset:0 calc(-1 * var(--g));z-index:-1;background:linear-gradient(90deg,#ff00801a,#ffe0001a,#7b6cf01a);opacity:0;transition:opacity .15s}
 :root[data-dir="index"] .card:hover::before,:root[data-dir="index"] .card:focus-visible::before{opacity:1}
-@media (max-width:640px){:root[data-dir="index"] .card{grid-template-columns:minmax(0,1fr) 40px 74px;gap:12px}:root[data-dir="index"] .card .top .mono{white-space:nowrap}:root[data-dir="index"] .card>.mono:not(.c-rt){display:none}:root[data-dir="index"] .card>.c-rt{grid-column:2}:root[data-dir="index"] .card .top .mono{grid-column:3}}
+@media (max-width:640px){:root[data-dir="index"] .card{grid-template-columns:minmax(0,1fr) 40px 74px;gap:12px}:root[data-dir="index"] .card .top .mono{white-space:nowrap}:root[data-dir="index"] .card>.mono:not(.c-rt){display:none}:root[data-dir="index"] .card h3{grid-column:1}:root[data-dir="index"] .card>.c-rt{grid-column:2}:root[data-dir="index"] .card .top .mono{grid-column:3}}
 :root[data-dir="index"] .note h1{font-size:24px;font-weight:500;letter-spacing:0}
 :root[data-dir="index"] .row .t,:root[data-dir="index"] .sec b{font-size:15px}
 :root[data-dir="index"] .quote{font-size:16px;font-style:normal}
@@ -1091,6 +1091,7 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
 .card .c-tags{font-size:12.5px;color:var(--ink);line-height:1.8}
 .card .c-tags .ct{display:inline-block;margin-right:10px;white-space:nowrap}
 .card .c-tags .ct:last-child{margin-right:0}
+.card .c-tags .ct-more{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -1382,9 +1383,12 @@ function renderGarden(){
   $("#sortsel").value=gSort;
   setTimeout(updGardenMap);
   if(!$("#v-garden").hidden)try{history.replaceState(null,"",gardenHash())}catch(e){}
-  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono c-tags">${n.tags.map(t=>`<span class="ct">${tagDot(t)}${esc(t)}</span>`).join("")}</span><span class="mono c-rt" title="час читання">${Math.max(1,Math.round(words(n)/200))} хв</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;
+  $("#cards").innerHTML=list.map(n=>`<button class="card" data-note="${n.id}"><div class="top"><span class="g">${glyph(n.status)}${stl(n)}</span><span class="mono" title="${gSort==="date"?"оновлено":"посаджено"}">${fmt(when(n),new Date(when(n)).getFullYear()!==new Date().getFullYear())}</span></div><h3>${esc(short(n.title))}${n.status==="budding"&&noteAuthor(n)?`<span class="c-au"><i> · </i>${esc(noteAuthor(n))}</span>`:""}</h3><p>${esc(n.excerpt)}</p><span class="mono c-tags">${n.tags.map(t=>`<span class="ct">${tagDot(t)}${esc(t)}</span>`).join("")}</span><span class="mono c-rt" title="час читання">${Math.max(1,Math.round(words(n)/200))} хв</span></button>`).join("")||`<p class="empty">Тут поки нічого не росте.</p>`;fitTags();
 }
 
+// теги, що не влазять у колонку, ховаються, а в кінці — «(+N)»
+function fitTags(){document.querySelectorAll("#cards .c-tags").forEach(box=>{box.querySelector(".ct-more")?.remove();const ts=[...box.querySelectorAll(".ct")];ts.forEach(t=>t.style.display="");const W=box.clientWidth;if(!W||box.scrollWidth<=W+1)return;const m=document.createElement("span");m.className="ct ct-more";box.append(m);let k=ts.length;while(k>0){k--;ts[k].style.display="none";m.textContent=`(+${ts.length-k})`;if(box.scrollWidth<=W+1)break}})}
+new ResizeObserver(()=>fitTags()).observe($("#cards"));
 $("#tagsel").addEventListener("change",e=>{tagF=e.target.value;renderGarden()});
 $("#gmap-x").addEventListener("click",()=>{tagF="Усі";renderGarden()});
 // посилання на тему: #t=<тег> відкриває Сад з цим фільтром
