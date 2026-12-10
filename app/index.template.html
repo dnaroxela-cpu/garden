@@ -663,6 +663,70 @@ body.on-note footer{margin-top:24px}
 .bd-full:hover{background:var(--ink);color:var(--bg)}
 .prose a[data-q]{cursor:pointer}
 .prose a[data-q].on{background-size:100% 100%;color:var(--bg)}
+/* нотатка-база кейсів (layout: cases): таблиця кейсів · типи вад · час, поруч — картка кейсу зі схемою, де колонка-винуватиця залита «Лагуною» */
+.pane.wide.cs-pane{flex:1 1 100%;width:100%;min-width:0}
+.pane.wide .pane-in>.cases{max-width:none}
+.cases{margin-top:36px;font-family:var(--f-display)}
+.cs-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;border-bottom:1px solid var(--ink);padding-bottom:12px}
+.cs-tabs{display:flex;gap:4px}
+.cs-tabs button,.cs-chip{font:inherit;font-size:14px;cursor:pointer;background:none;color:var(--muted);border:1px solid transparent;border-radius:999px;padding:4px 13px}
+.cs-tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cs-chip{font-size:12.5px;border-color:var(--rule);color:var(--ink);display:inline-flex;align-items:center;gap:7px;padding:2px 11px 2px 9px}
+.cs-chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cs-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--c)}
+.cs-grid{display:grid;grid-template-columns:minmax(0,1fr)}
+.cs-grid.two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.cs-list{min-width:0}
+.cs-tbl{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.4}
+.cs-tbl th{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:12px 10px 8px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
+.cs-tbl th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
+.cs-tbl td{padding:13px 10px 13px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.cs-tbl td:first-child,.cs-tbl th:first-child{padding-left:8px}
+.cs-row{cursor:pointer}
+.cs-row:hover td{background:var(--surface)}
+.cs-row.sel td{background:var(--ink);color:var(--bg)}
+.cs-row.sel .cs-sub{color:inherit;opacity:.65}
+.cs-row.sel .cs-no{color:inherit}
+.cs-row:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.cs-no{font:12px var(--f-mono);color:var(--muted)}
+.cs-yr{font:12.5px var(--f-mono);white-space:nowrap}
+.cs-t{font-weight:500}
+.cs-sub{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:2px}
+.cs-col{font:12.5px var(--f-mono);word-break:break-all}
+.cs-fl{display:inline-flex;gap:7px;align-items:baseline}
+.cases.narrow .cs-hm{display:none}
+.cs-grp{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;padding:26px 0 8px 8px;border-bottom:1px solid var(--ink);display:flex;gap:8px;align-items:center}
+.cs-grp small{color:var(--muted);text-transform:none;letter-spacing:0}
+.cs-tl{overflow-x:auto;padding:24px 0 8px}
+.cs-axis{position:relative;min-width:620px;border-bottom:1px solid var(--ink);margin:0 8px 30px}
+.cs-axis .yr{position:absolute;bottom:-22px;font:11px var(--f-mono);color:var(--muted);transform:translateX(-50%)}
+.cs-ti{position:absolute;border-left:2px solid var(--c);padding:1px 0 1px 8px;font-size:13px;line-height:1.3;cursor:pointer;width:200px;height:70px;overflow:hidden;background:var(--bg)}
+.cs-ti small{display:block;font:11px var(--f-mono);color:var(--muted)}
+.cs-ti:hover,.cs-ti.sel{font-weight:500}
+.cs-ti.sel{background:var(--surface)}
+.cs-nodate{padding:4px 8px 16px;font-size:13px;color:var(--muted)}
+.cs-nodate button{font:inherit;color:var(--ink);background:none;border:0;border-left:2px solid var(--c);padding:1px 8px;margin:6px 12px 0 0;cursor:pointer;text-align:left}
+.cs-card{min-width:0}
+.cs-grid.two .cs-card{border-left:1px solid var(--ink);padding:28px 0 40px 36px;margin-left:28px;position:sticky;top:0;align-self:start;max-height:calc(100vh - 70px);overflow-y:auto;overscroll-behavior:contain}
+.cs-inl td{padding:8px 8px 34px!important;background:var(--bg)!important;color:var(--ink)!important;cursor:default}
+.cs-meta{font:12px var(--f-mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:0 0 8px}
+.cs-card h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.12;letter-spacing:-.01em;margin:0 0 24px}
+.cs-schema{font:13px/1.2 var(--f-mono);border:1.5px solid var(--ink);max-width:540px;background:var(--bg)}
+.cs-schema .tn{background:var(--ink);color:var(--bg);padding:9px 12px;display:flex;justify-content:space-between;gap:12px}
+.cs-schema .tn small{opacity:.6;font-size:11px}
+.cs-schema .c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:9px 12px;border-top:1px solid var(--rule)}
+.cs-schema .c span:last-child{color:var(--muted);text-align:right}
+.cs-schema .c.bad{background:linear-gradient(90deg,#1fe0cf,#3fa7ff,#7d63ff,#ff2e93);color:#141414;font-weight:600;border-top-color:transparent}
+.cs-schema .c.bad span:last-child{color:#141414}
+.cs-schema .c.miss{border-top-style:dashed;color:var(--muted)}
+.cs-schema .c.miss span:first-child{text-decoration:line-through}
+.cs-note{font:13px/1.45 var(--f-mono);display:flex;gap:8px;margin:12px 0 0;max-width:540px}
+.cs-card .prose{margin-top:28px}
+.cs-card .prose h3{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:30px 0 10px}
+.cs-card .prose ul{padding-left:1.1em}
+.cs-card .prose li{margin:0 0 .7em}
+.cs-card .prose code{font-size:.86em}
 @media (max-width:719px){.th ol,.th-src{padding-left:0}.th summary em{padding-left:0}}
 @media (max-width:719px){.bd-legend,.bd-hint{display:none}.bd-tools{padding:10px 12px}.bd-read{width:100%}}
 
@@ -1203,7 +1267,7 @@ const stl=n=>STL[n.status]||FOLDER_UA[n.folder]||n.folder||"";
 const fmt=(ms,y)=>new Date(ms).toLocaleDateString("uk-UA",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"});
 const short=t=>t.replace(/^Book\s+/,"").replace(/[«»]/g,"");
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
-const words=n=>n.html.replace(/<[^>]+>/g," ").split(/\s+/).filter(Boolean).length;
+const words=n=>(n.html+(n.cases?n.cases.map(c=>" "+c.title+" "+c.html).join(""):"")).replace(/<[^>]+>/g," ").split(/\s+/).filter(Boolean).length;
 const noteRow=n=>`<li><a class="row" href="#note" data-note="${n.id}"><span class="g">${glyph(n.status)}</span><span class="t">${esc(short(n.title))}</span><span class="lead"></span><span class="d">${fmt(n.date)}</span></a></li>`;
 
 // home
@@ -1378,7 +1442,7 @@ function paneHTML(n,i,closable){
       ${closable?`<div class="pane-top"><span></span><button class="pane-x" data-close="${i}" aria-label="Закрити панель">×</button></div>`:""}
       <h1>${esc(short(n.title))}</h1>${passportHTML(n)}
       ${n.board&&n.board.canvas?`<div class="essay"><div class="prose">${n.html}</div><div class="sn-col" aria-label="На полях"></div></div><section class="themes" data-quotes="${n.id}"></section>`
-        :`<div class="prose">${n.html}</div>${n.board?`<div class="board-inline" data-board="${n.id}"></div>`:""}`}
+        :`<div class="prose">${n.html}</div>${n.cases?`<section class="cases" data-cases="${n.id}" aria-label="База кейсів"></section>`:""}${n.board?`<div class="board-inline" data-board="${n.id}"></div>`:""}`}
       <div class="pane-foot">
         <div><h4 class="label">Згадується в</h4><div class="backlinks">${n.back.map(id=>linkItem(BY[id])).join("")||`<p class="empty">Поки жодна нотатка не посилається сюди.</p>`}</div></div>
         <div><h4 class="label">Схожі за темою</h4><div class="backlinks">${related(n).map(linkItem).join("")||`<p class="empty">Без тегів, тож схожих поки немає.</p>`}</div></div>
@@ -1401,13 +1465,14 @@ class Stack{
   openFrom(i,id){if(this.ids[i+1]===id){this.render(i+1);return}this.ids=this.ids.slice(0,i+1).concat(id);this.render()}
   render(scrollTo){
     const box=this.box;
-    const one=this.mapSide&&this.ids.length===1&&innerWidth>=1000&&BY[this.ids[0]].board;
-    const wide=one&&one.canvas,boardSide=one&&!one.canvas; // a Canvas note takes the whole width: text, its margin, themes below
+    const solo=this.mapSide&&this.ids.length===1&&innerWidth>=1000,one=solo&&BY[this.ids[0]].board;
+    const wide=one&&one.canvas||solo&&!!BY[this.ids[0]].cases,boardSide=one&&!one.canvas; // a Canvas note and a cases note take the whole width
     const side=!boardSide&&!wide&&this.mapSide&&this.ids.length===1&&innerWidth>=1000;
     box.innerHTML=this.ids.map((id,i)=>paneHTML(BY[id],i,i>0||this.closeFirst)).join("")+(boardSide?`<section class="board-side" aria-label="Дошка цитат"></section>`:side?`<aside class="map-side"><div class="ms-h"><span class="label">На мапі</span><b>${esc(short(BY[this.ids[0]].title))}</b></div><canvas aria-label="Мапа з цією нотаткою"></canvas></aside>`:"");
     if(side){const id=this.ids[0];requestAnimationFrame(()=>{const c=box.querySelector(".map-side canvas");if(!c)return;noteSim=makeSim(c,{mark:id,onOpen:nid=>{if(nid!==id)this.openFrom(0,nid)}});noteSim.size()})}else if(this.mapSide)noteSim=null;
-    if(wide)box.querySelector(".pane").classList.add("wide");
+    if(wide)box.querySelector(".pane").classList.add("wide",...(BY[this.ids[0]].cases?["cs-pane"]:[]));
     box.querySelectorAll(".themes[data-quotes]").forEach(el=>makeQuotes(el.closest(".pane"),BY[el.dataset.quotes]));
+    box.querySelectorAll(".cases[data-cases]").forEach(el=>makeCases(el,BY[el.dataset.cases]));
     box.querySelectorAll(".board-inline").forEach(el=>{if(boardSide)el.remove();else makeBoard(el,BY[el.dataset.board])});
     box.classList.toggle("board-full",!!boardSide&&boardFullPref());
     if(boardSide){const host=box.querySelector(".board-side");makeBoard(host,BY[this.ids[0]]);boardFullButton(host,BY[this.ids[0]])}
@@ -1552,6 +1617,73 @@ function makeQuotes(pane,n){
     prose.querySelectorAll("a[data-q]").forEach(a=>a.classList.toggle("on",!!qid&&a.dataset.q===qid))}
   board={select,focus,host:pane};
   return board;
+}
+// нотатка-база кейсів: «таблиця · типи вад · час», фільтр за типом вади; клік відкриває картку кейсу —
+// праворуч (коли місця досить) або одразу під рядком. Колонка-винуватиця у схемі залита «Лагуною».
+const CS_COLORS=["#ff8c00","#ff2e93","#3fa7ff","#7d63ff","#1fbfae","#e0245e","#b08900","#5a9e2f","#8a6cff","#00a3c4"];
+function makeCases(host,n){
+  const C=n.cases,FL=[...new Set(C.map(c=>c.flaw||"без типу"))],col=f=>CS_COLORS[FL.indexOf(f||"без типу")%CS_COLORS.length];
+  const bad=c=>c.schema&&(c.schema.cols.find(x=>x.bad)||{}).name;
+  let view="table",flaw=null,sel=null,sort={k:"i",d:1},two=false;
+  const dot=c=>`<i class="cs-dot" style="--c:${col(c.flaw)}" aria-hidden="true"></i>`;
+  host.innerHTML=`<div class="cs-bar"><nav class="cs-tabs" aria-label="Вигляд">${[["table","таблиця"],["flaw","типи вад"],["time","час"]].map(([v,l])=>`<button data-v="${v}" aria-pressed="${v===view}">${l}</button>`).join("")}</nav>
+    <div class="cs-chips" role="group" aria-label="Тип вади">${FL.map(f=>`<button class="cs-chip" data-f="${esc(f)}" aria-pressed="false"><i class="cs-dot" style="--c:${col(f)}"></i>${esc(f)}</button>`).join("")}</div></div>
+    <div class="cs-grid"><div class="cs-list"></div><aside class="cs-card" aria-live="polite"></aside></div>`;
+  const grid=host.querySelector(".cs-grid"),list=host.querySelector(".cs-list"),side=host.querySelector(".cs-card");
+  function cardHTML(c){
+    const s=c.schema;
+    return `<p class="cs-meta">${[c.years,c.place].filter(Boolean).map(esc).join(" · ")}${c.flaw?` <span class="cs-fl">${dot(c)}${esc(c.flaw)}</span>`:""}</p><h2>${esc(c.title)}</h2>
+      ${s?`<div class="cs-schema" role="table" aria-label="Схема таблиці ${esc(s.table)}"><div class="tn"><span>${esc(s.table)}</span><small>реконструкція</small></div>
+        ${s.cols.map(x=>`<div class="c${x.bad?" bad":""}${x.miss?" miss":""}" role="row"><span>${esc(x.name)}${x.miss?`<span class="sr"> — колонки не було</span>`:""}${x.bad?`<span class="sr"> — колонка-винуватиця</span>`:""}</span><span>${esc(x.type)}</span></div>`).join("")}</div>
+        ${s.note?`<p class="cs-note"><b aria-hidden="true">↑</b><span>${esc(s.note)}</span></p>`:""}`:""}
+      <div class="prose">${c.html}</div>`;
+  }
+  const rowHTML=(c,cols)=>`<tr class="cs-row${sel===c.id?" sel":""}" data-c="${esc(c.id)}" tabindex="0" aria-expanded="${sel===c.id}">
+    <td class="cs-no">${String(C.indexOf(c)+1).padStart(2,"0")}</td><td class="cs-yr cs-hm">${esc(c.years||"—")}</td>
+    <td><span class="cs-t">${esc(c.title)}</span>${c.place?`<span class="cs-sub">${esc(c.place)}</span>`:""}</td>
+    <td><span class="cs-fl">${dot(c)}${esc(c.flaw||"—")}</span></td><td class="cs-col cs-hm">${bad(c)?esc(c.schema.table+"."+bad(c)):""}</td></tr>`
+    +(!two&&sel===c.id?`<tr class="cs-inl"><td colspan="${cols}"><div class="cs-card">${cardHTML(c)}</div></td></tr>`:"");
+  const arrow=k=>sort.k===k?(sort.d>0?" ↑":" ↓"):"";
+  const head=()=>`<thead><tr><th><button data-k="i">№${arrow("i")}</button></th><th class="cs-hm"><button data-k="y">рік${arrow("y")}</button></th><th><button data-k="title">кейс${arrow("title")}</button></th><th><button data-k="flaw">тип вади${arrow("flaw")}</button></th><th class="cs-hm">колонка-винуватиця</th></tr></thead>`;
+  function render(){
+    const items=C.filter(c=>!flaw||(c.flaw||"без типу")===flaw);
+    if(two&&!items.some(c=>c.id===sel))sel=items[0]&&items[0].id;
+    grid.classList.toggle("two",two);
+    if(view==="table"){
+      const key=c=>sort.k==="i"?C.indexOf(c):sort.k==="y"?(c.y??9999):String(c[sort.k]||"").toLowerCase();
+      const sorted=[...items].sort((a,b)=>(key(a)>key(b)?1:key(a)<key(b)?-1:0)*sort.d);
+      list.innerHTML=`<table class="cs-tbl">${head()}<tbody>${sorted.map(c=>rowHTML(c,5)).join("")}</tbody></table>`;
+    }else if(view==="flaw"){
+      list.innerHTML=FL.map(f=>{const g=items.filter(c=>(c.flaw||"без типу")===f);return g.length?`<div class="cs-grp"><i class="cs-dot" style="--c:${col(f)}"></i>${esc(f)} <small>· ${g.length}</small></div><table class="cs-tbl"><tbody>${g.map(c=>rowHTML(c,5)).join("")}</tbody></table>`:""}).join("");
+    }else{
+      const dated=items.filter(c=>c.y!=null).sort((a,b)=>a.y-b.y),none=items.filter(c=>c.y==null);
+      const y0=dated.length?Math.floor(Math.min(...dated.map(c=>c.y))/10)*10:1900,y1=Math.max(new Date().getFullYear(),...dated.map(c=>c.y));
+      const W=Math.max(620,list.clientWidth-16),pos=y=>(y-y0)/(y1-y0)*(W-210),lanes=[];
+      const pl=dated.map(c=>{const x=pos(c.y);let l=0;while(lanes[l]!=null&&x-lanes[l]<214)l++;lanes[l]=x;return{c,x,l}});
+      const ticks=[];for(let y=Math.ceil(y0/20)*20;y<=y1;y+=20)ticks.push(y);
+      list.innerHTML=`<div class="cs-tl"><div class="cs-axis" style="height:${30+lanes.length*80}px;width:${W}px">${ticks.map(y=>`<span class="yr" style="left:${pos(y)}px">${y}</span>`).join("")}
+        ${pl.map(({c,x,l})=>`<div class="cs-ti cs-row${sel===c.id?" sel":""}" data-c="${esc(c.id)}" tabindex="0" style="--c:${col(c.flaw)};left:${x}px;bottom:${10+l*80}px"><small>${esc(c.years)}</small>${esc(c.title)}</div>`).join("")}</div></div>
+        ${none.length?`<div class="cs-nodate">без дати: ${none.map(c=>`<button class="cs-row" data-c="${esc(c.id)}" style="--c:${col(c.flaw)}">${esc(c.title)}</button>`).join("")}</div>`:""}
+        ${!two&&sel?`<div class="cs-card">${cardHTML(C.find(c=>c.id===sel))}</div>`:""}`;
+    }
+    const cur=C.find(c=>c.id===sel);
+    side.hidden=!two;side.innerHTML=two&&cur?cardHTML(cur):"";
+  }
+  function pick(id){
+    sel=two?id:(sel===id?null:id);render();
+    if(two){side.scrollTop=0;const p=host.closest(".pane-in");if(p&&side.getBoundingClientRect().top<0)p.scrollTo({top:p.scrollTop+host.getBoundingClientRect().top-12,behavior:REDUCED?"auto":"smooth"})}
+    else{const r=list.querySelector(`.cs-row[data-c="${CSS.escape(id)}"]`);r&&r.focus({preventScroll:true})}
+  }
+  host.addEventListener("click",e=>{
+    const v=e.target.closest(".cs-tabs button");if(v){view=v.dataset.v;host.querySelectorAll(".cs-tabs button").forEach(b=>b.setAttribute("aria-pressed",b===v));render();return}
+    const f=e.target.closest(".cs-chip");if(f){flaw=flaw===f.dataset.f?null:f.dataset.f;host.querySelectorAll(".cs-chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===flaw));render();return}
+    const k=e.target.closest("th button");if(k){sort={k:k.dataset.k,d:sort.k===k.dataset.k?-sort.d:1};render();return}
+    if(e.target.closest("a,.cs-inl"))return;
+    const r=e.target.closest(".cs-row");if(r)pick(r.dataset.c)});
+  host.addEventListener("keydown",e=>{const r=e.target.closest(".cs-row");if(r&&(e.key==="Enter"||e.key===" ")&&e.target===r){e.preventDefault();pick(r.dataset.c)}});
+  const fit=()=>{const w=host.clientWidth,t=w>=880;host.classList.toggle("narrow",w<560);if(t!==two||!list.innerHTML){two=t;if(two&&!sel)sel=C[0].id;render()}else if(view==="time")render()};
+  let rw=0;new ResizeObserver(()=>{if(host.clientWidth!==rw){rw=host.clientWidth;fit()}}).observe(host);
+  fit();
 }
 function makeBoard(host,n){
   const B=n.board,key="board:"+n.id,NODES={};

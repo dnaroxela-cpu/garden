@@ -1658,6 +1658,67 @@ async function mediaInfo(file, id, html, cache) {
   return { cover, kind };
 }
 
+// нотатка-база кейсів (властивість layout: cases або кейси):
+//   текст до першого ## — вступ; кожен ## — кейс: «## 1. Назва (Місце, роки)» — номер прибирається, у дужках місце й роки;
+//   одразу під заголовком необов'язкові рядки `- вада: …` (тип вади — фільтр і групи), `- рік: …`, `- місце: …` (замість дужок);
+//   блок ```схема — реконструкція таблиці: перший рядок — назва таблиці, далі `колонка ТИП`;
+//   `! колонка ТИП` — колонка-винуватиця, `~ колонка …` — колонки, якої не було, `→ текст` — підпис під схемою;
+//   решта — текст кейсу без змін; пункт `* Наслідки для людей: …` / `* Де почитати:` з вкладеним списком стає підрозділом.
+const isCasesNote = file => /^(cases|кейси)$/i.test(String(file.fm.layout || '').trim());
+function parseCases(body) {
+  const first = body.search(/^##\s/m);
+  if (first < 0) return null;
+  const intro = body.slice(0, first), items = [];
+  for (const part of body.slice(first).split(/^(?=##\s)/m)) {
+    const head = part.match(/^##\s+(.*)/);
+    if (!head) continue;
+    let title = head[1].trim().replace(/^\d+[.)]\s*/, ''), place = null, years = null;
+    const pm = title.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+    if (pm) {
+      title = pm[1].trim();
+      const i = pm[2].lastIndexOf(','), tail = i < 0 ? pm[2] : pm[2].slice(i + 1);
+      if (/\d/.test(tail)) { years = tail.trim(); place = i < 0 ? null : pm[2].slice(0, i).trim(); } else place = pm[2].trim();
+    }
+    let rest = part.slice(head[0].length).replace(/^\s*\n/, ''), flaw = null, m;
+    while ((m = rest.match(/^[-*]\s*(вада|тип вади|рік|роки|місце|країна):\s*(.+)\n?/i))) {
+      const k = m[1].toLowerCase(), v = m[2].trim();
+      if (/вад/.test(k)) flaw = v; else if (/^р/.test(k)) years = v; else place = v;
+      rest = rest.slice(m[0].length);
+    }
+    let schema = null;
+    rest = rest.replace(/^```\s*(?:схема|schema)\s*\n([\s\S]*?)^```\s*$/m, (all, src) => {
+      const lines = src.split('\n').map(l => l.trim()).filter(Boolean);
+      schema = { table: lines.shift() || '', cols: [], note: [] };
+      for (const l of lines) {
+        if (/^(→|->)/.test(l)) { schema.note.push(l.replace(/^(→|->)\s*/, '')); continue; }
+        const bad = l.startsWith('!'), miss = l.startsWith('~'), s = l.replace(/^[!~]\s*/, '');
+        const [, name, type] = s.match(/^(\S+)\s*(.*)$/);
+        schema.cols.push({ name, type: type.trim(), bad: bad || undefined, miss: miss || undefined });
+      }
+      schema.note = schema.note.join(' ');
+      return '';
+    });
+    // «* Наслідки для людей: текст» → підрозділ; вкладений список під «* Де почитати:» піднімається на рівень вище
+    const lines = rest.split('\n'), out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const sm = lines[i].match(/^[*-]\s+(?:\*\*)?([^:*]{2,40}?):(?:\*\*)?\s*(.*)$/);
+      if (!sm || /^\s/.test(lines[i])) { out.push(lines[i]); continue; }
+      out.push('', '### ' + sm[1].trim(), '');
+      if (sm[2].trim()) out.push(sm[2].trim(), '');
+      let j = i + 1;
+      const sub = [];
+      while (j < lines.length && (/^\s+\S/.test(lines[j]) || (!lines[j].trim() && j + 1 < lines.length && /^\s+\S/.test(lines[j + 1])))) sub.push(lines[j++]);
+      const ind = Math.min(...sub.filter(l => l.trim()).map(l => l.match(/^\s*/)[0].length));
+      out.push(...sub.map(l => l.slice(Math.min(ind, l.match(/^\s*/)[0].length))), '');
+      i = j - 1;
+    }
+    const y = (years || '').match(/\d{4}/);
+    items.push({ id: title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60),
+      title, place, years, y: y ? +y[0] : null, flaw, schema, body: out.join('\n').trim() });
+  }
+  return items.length ? { intro, items } : null;
+}
+
 // Автор і рік статті: властивості author/year у нотатці, інакше OpenAlex — лише точний збіг назви,
 // з кількох збігів береться найраніший (оригінал, а не передрук). Кеш `art:<назва>` у covers-cache.json.
 async function articleMeta(title, cache) {
@@ -1684,9 +1745,10 @@ async function buildApp(files, coversCache) {
     const id = path.basename(file.slug);
     const canvas = canvases[file.title.trim().toLowerCase()];
     const board = !canvas && isBoardNote(file) ? parseBoard(file.body) : null;
+    const cases = !canvas && !board && isCasesNote(file) ? parseCases(file.body) : null;
     // у дошці [[#^id|текст]] веде до цитати на дошці
     const qrefs = s => board || canvas ? s.replace(/\[\[#\^([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, q, t) => `<a href="#" data-q="${q}">${t || q}</a>`) : s;
-    const withWikilinks = convertWikilinks(qrefs(board ? board.intro : file.body), files);
+    const withWikilinks = convertWikilinks(qrefs(board ? board.intro : cases ? cases.intro : file.body), files);
     const rawFixed = convertEmbeds(withWikilinks, file).replace(/==([^=]+)==/g, (m, t) => '<mark>' + t.replace(MARK_DOTS, '') + '</mark>');
     const rawClean = rawFixed.replace(/(?<![#\n]) *#([\p{L}_][\p{L}\p{N}_-]*)/gu, '').replace(/^\s*#([\p{L}_][\p{L}\p{N}_-]*)(\s|$)/gmu, '');
     const { raw: withFn, footnotes } = extractFootnotes(rawClean, id, board ? footnoteDefs(file.body).defs : {});
@@ -1707,7 +1769,7 @@ async function buildApp(files, coversCache) {
     const isBook = section(file) === 'Book Reviews';
     return {
       id, title: file.title, folder: section(file), tags: file.tags,
-      excerpt: noteExcerpt(board ? board.intro : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
+      excerpt: noteExcerpt(board ? board.intro : cases ? cases.intro : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
       book: isBook ? ([file.author, file.year || bookYear(file.title)].filter(Boolean).join(' · ') || null) : null,
       props: noteProps(file.fm),
       cover: isBook ? (fmCover(file) || ownCover(id) || coversCache[file.title] || null) : null,
@@ -1718,6 +1780,7 @@ async function buildApp(files, coversCache) {
           words: q.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(BOARD_URL, '').split(/\s+/).filter(Boolean).length })),
         edges: board.edges, zones: board.zones,
       } : undefined,
+      cases: cases ? cases.items.map(({ body, ...c }) => ({ ...c, html: block(body) })) : undefined,
     };
   });
 
