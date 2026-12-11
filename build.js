@@ -1638,7 +1638,9 @@ function ownCover(id) {
   if (!own) return null;
   fs.mkdirSync(path.join(OUT, 'covers'), { recursive: true });
   fs.copyFileSync(path.join(dir, own), path.join(OUT, 'covers', own));
-  return 'covers/' + encodeURIComponent(own);
+  // ?v=… — щоб після заміни файлу браузер не показував стару обкладинку з кешу
+  const v = crypto.createHash('md5').update(fs.readFileSync(path.join(dir, own))).digest('hex').slice(0, 8);
+  return 'covers/' + encodeURIComponent(own) + '?v=' + v;
 }
 async function mediaInfo(file, id, html, cache) {
   const fm = file.fm || {};
@@ -1789,7 +1791,8 @@ async function buildApp(files, coversCache) {
       excerpt: noteExcerpt(board ? board.intro : cb.blocks.length ? cb.body : file.raw), date: file.dateMs, born: file.bornMs, links: [...links],
       book: isBook ? ([file.author, file.year || bookYear(file.title)].filter(Boolean).join(' · ') || null) : null,
       props: noteProps(file.fm),
-      cover: isBook ? (fmCover(file) || ownCover(id) || coversCache[file.title] || null) : null,
+      // файл з app/covers сильніший за властивість cover у нотатці: інакше після збірки він «зникав»
+      cover: isBook ? (ownCover(id) || fmCover(file) || coversCache[file.title] || null) : null,
       html,
       board: canvas ? canvasBoard(canvas, { block, noteId }) || undefined : board && board.quotes.length ? {
         sources: board.sources.map(s => ({ id: '#' + s.id, title: inline(s.title), short: s.short, links: s.links })),
