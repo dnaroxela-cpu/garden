@@ -459,6 +459,7 @@ body.on-home .bar.over-photo::before{content:"";position:absolute;left:50%;right
 .hcover:hover,.hcover:focus-visible{translate:0 -8px}
 .hcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hcover .ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:14px;text-align:left;font-family:var(--f-display);font-size:18px;line-height:1.15}
+.hcover .ph{overflow-wrap:anywhere}.grp.full .hcover .ph{font-size:15px;padding:12px}
 @media (max-width:600px){.hcover{height:210px}}
 .coverpop{position:fixed;z-index:70;width:150px;height:225px;pointer-events:none;border-radius:2px 4px 4px 2px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.18);animation:coverin .25s cubic-bezier(.2,.8,.2,1) both}
 .coverpop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;background:var(--surface)}
@@ -726,6 +727,10 @@ body.on-note footer{margin-top:24px}
 .sp-cell{display:flex;flex-direction:column;align-items:center;gap:6px}
 .grp.full{flex:1 1 100%}
 .grp.now .row-sp{gap:28px 14px}
+/* «коли прочитала»: за кожен рік — обкладинки, а не корінці */
+.grp.full .row-sp{gap:28px 14px}
+.grp.full .hcover{height:210px}
+@media (max-width:600px){.grp.full .hcover{height:170px}}
 .hcover.shelf-now{height:240px}
 /* вибрана книжка чи стаття: сяйво «Лагуна», кольори повільно обходять обкладинку (замість колишньої рамки) */
 .hcover.shelf-now[aria-expanded="true"]{--in:inset 5px 0 0 rgba(0,0,0,.16);animation:halo 6s linear infinite}
@@ -2007,7 +2012,7 @@ function renderBooks(){
     return `<button class="acard${b.reading?" now":""}" data-book="${b.id}" aria-expanded="${shelfStack&&shelfStack.ids[0]===b.id}" aria-label="${esc(short(b.title))}${b.author?" — "+esc(b.author):""}"><span class="acover" style="background:${b.spine[0]};color:${b.spine[1]}">
       <span class="a-t${t>70?" l":t>34?" m":""}">${esc(short(b.title))}</span>${b.cover?`<img class="a-img" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>
     <span class="a-cap">${b.reading?`<i class="a-bar" style="--p:${PROGRESS(b)??100}%"></i>`:""}<span class="w-t">${esc(short(b.title))}</span><b>${esc(b.author||"автор невідомий")}${b.year?" · "+b.year:""}</b>${b.reading?`<em class="a-pr">${PROGRESS(b)!=null?`прочитано ${PROGRESS(b)}%`:"читаю зараз"}</em>`:""}</span></button>`}).join("")}</div>`;
-  const shelfHTML=arrange==="cards"?cardsHTML():arrange==="timeline"?`<div class="tl-wrap">${timelineHTML()}</div>`:`<div class="shelf">${groups().map(([label,list])=>`${label&&label[0]==="@"?`<div class="grp full"><div class="yr-h"><b>${label.slice(1)}</b><span class="mono">${list.length} ${list.length===1?"книжка":list.length<5?"книжки":"книжок"} · ${list.reduce((s,b)=>s+words(b),0).toLocaleString("uk-UA")} слів конспекту</span></div>`:`<div class="grp${label&&label[0]==="%"?" now":""}">${label?`<div class="grp-l">${esc(label[0]==="%"?label.slice(1):label)} <i>${list.length}</i></div>`:""}`}<div class="row-sp">${list.map(b=>`<div class="sp-cell">${label&&label[0]==="%"?coverHTML(b):spineHTML(b)}${arrange==="year"?`<span class="sp-y">${b.year||"—"}</span>`:arrange==="read"?`<span class="sp-y${b.readExact?" exact":""}" title="${b.reading?"читаю зараз":b.readExact?"коли прочитала":"дата конспекту"}">${b.readLabel}</span>`:""}</div>`).join("")}</div></div>`).join("")}</div>`;
+  const shelfHTML=arrange==="cards"?cardsHTML():arrange==="timeline"?`<div class="tl-wrap">${timelineHTML()}</div>`:`<div class="shelf">${groups().map(([label,list])=>`${label&&label[0]==="@"?`<div class="grp full"><div class="yr-h"><b>${label.slice(1)}</b><span class="mono">${list.length} ${list.length===1?"книжка":list.length<5?"книжки":"книжок"} · ${list.reduce((s,b)=>s+words(b),0).toLocaleString("uk-UA")} слів конспекту</span></div>`:`<div class="grp${label&&label[0]==="%"?" now":""}">${label?`<div class="grp-l">${esc(label[0]==="%"?label.slice(1):label)} <i>${list.length}</i></div>`:""}`}<div class="row-sp">${list.map(b=>`<div class="sp-cell">${label&&label[0]==="%"||arrange==="read"?coverHTML(b):spineHTML(b)}${arrange==="year"?`<span class="sp-y">${b.year||"—"}</span>`:arrange==="read"?`<span class="sp-y${b.readExact?" exact":""}" title="${b.reading?"читаю зараз":b.readExact?"коли прочитала":"дата конспекту"}">${b.readLabel}</span>`:""}</div>`).join("")}</div></div>`).join("")}</div>`;
   h+=arrange==="cards"?shelfHTML:`<div class="shelf-area${arrange==="timeline"?" tl-mode":""}"><div class="shelf-main">${shelfHTML}</div></div>`;
   h+=threadStripHTML();
   h+=`<svg class="threads" aria-hidden="true"></svg>`;
