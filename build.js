@@ -1672,7 +1672,10 @@ const CASES_FENCE = /^(`{3,}|~{3,})[ \t]*(?:кейси|cases)[ \t]*\n([\s\S]*?)^
 // Рядки всередині блоку — які форми показати і в якому порядку: гіперсфера, тесеракт, 600-комірник; порожній блок — усі три.
 const HS4_FENCE = /^(`{3,}|~{3,})[ \t]*(?:гіперсфера|hypersphere)[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm;
 const HS4_SHAPES = [[/гіперсфер|hypersphere|сфер|sphere/i, 'hypersphere'], [/тесеракт|tesseract|куб|cube|квадрат/i, 'tesseract'], [/600|ікосаедр|icosa/i, '600-cell']];
+// Блок ```dataviewjs з кодом гіперсфери для Obsidian (його впізнає polySlice) на сайті теж стає цією анімацією, з усіма формами.
+const HS4_DVJS = /^(`{3,}|~{3,})[ \t]*dataviewjs[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm;
 function extractHyperBlocks(body) {
+  body = body.replace(HS4_DVJS, (all, fence, src) => /polySlice/.test(src) && /4D → 3D/.test(src) ? '\n<div class="hs4" data-shapes=""></div>\n' : all);
   return body.replace(HS4_FENCE, (all, fence, src) => {
     const ids = [];
     for (const line of src.split('\n')) { const m = HS4_SHAPES.find(([re]) => re.test(line)); if (m && !ids.includes(m[1])) ids.push(m[1]); }
