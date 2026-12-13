@@ -710,6 +710,49 @@ body.on-note footer{margin-top:24px}
 .cs-full .cs-text li{margin:0 0 .7em}
 .cs-full .cs-text code{font-size:.86em}
 .cs-less{font:12px var(--f-mono);margin-top:18px;background:none;border:1px solid var(--rule);border-radius:999px;padding:4px 12px;color:var(--ink);cursor:pointer}
+/* гіперсфера (блок ```гіперсфера у нотатці): 4D-форми проходять крізь наш простір — makeHS4() */
+.hs4{margin:32px 0;font-family:var(--f-display);--lg:linear-gradient(90deg,#1fe0cf,#3fa7ff,#7d63ff,#ff2e93)}
+.hs4 .k{font:12px/1.5 var(--f-mono);color:var(--muted)}
+.hs4 button{font:13px var(--f-mono);color:var(--ink);background:none;border:1px solid var(--rule);border-radius:99px;min-height:36px;padding:0 14px;cursor:pointer}
+.hs4 button:hover{border-color:var(--muted)}
+.hs4 button:focus-visible,.hs4 input:focus-visible,.hs4 canvas:focus-visible{outline:2px solid #7d63ff;outline-offset:2px}
+.hs4 .hs-tabs{display:flex;flex-wrap:wrap;gap:0 20px}
+.hs4 .hs-tabs button{border:0;border-radius:0;padding:0;color:var(--muted);font-size:14px}
+.hs4 .hs-tabs button:hover{color:var(--ink)}
+.hs4 .hs-tabs button[aria-pressed=true]{color:var(--ink);background:var(--lg) 0 calc(100% - 4px)/100% 2px no-repeat}
+.hs4 .hs-stage{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);border-block:1px solid var(--rule);margin-top:6px}
+.hs4.narrow .hs-stage{grid-template-columns:minmax(0,1fr)}
+.hs4 .hs-stage>div{position:relative}
+.hs4 .hs-stage>div+div{border-left:1px solid var(--rule)}
+.hs4.narrow .hs-stage>div+div{border-left:0;border-top:1px solid var(--rule)}
+.hs4 .hs-stage .k{position:absolute;left:0;top:10px;pointer-events:none}
+.hs4 .hs-stage>div+div .k{left:12px;right:6px}
+.hs4.narrow .hs-stage>div+div .k{left:0}
+.hs4 canvas{display:block;width:100%}
+.hs4 .hs-space{height:420px;cursor:grab;touch-action:pan-y}
+.hs4 .hs-space:active{cursor:grabbing}
+.hs4.narrow .hs-space{height:auto;aspect-ratio:1/1}
+.hs4 .hs-plan{position:absolute;inset:0;height:100%}
+.hs4.narrow .hs-plan{position:static;height:260px}
+.hs4 .hs-now{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.hs4 .hs-now b{font:500 19px/1.25 var(--f-display)}
+.hs4 .hs-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0}
+.hs4 input[type=range]{flex:1 1 160px;appearance:none;-webkit-appearance:none;background:none;height:36px;margin:0;cursor:pointer}
+.hs4 input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--rule)}
+.hs4 input[type=range]::-moz-range-track{height:1px;background:var(--rule)}
+.hs4 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6.5px;border-radius:50%;background:var(--ink);border:0}
+.hs4 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:0}
+.hs4 .hs-sp{display:flex;gap:4px}
+.hs4 .hs-sp button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hs4 .hs-step{display:grid;grid-template-columns:3ch 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--rule);color:var(--muted);font:15px/1.5 var(--f-body);transition:color .3s}
+.hs4 .hs-step i{font:normal 12px/1.9 var(--f-mono)}
+.hs4 .hs-step.on{color:var(--ink)}
+.hs4 .hs-step.on i span{background:var(--lg);color:#141414;padding:1px 4px}
+.hs4 .hs-sl{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));align-items:center;padding:10px 0 0;border-top:1px solid var(--rule)}
+.hs4 .hs-sl button{border:0;border-radius:6px;padding:0;min-height:40px;display:grid;place-items:center}
+.hs4 .hs-sl button.on{background:var(--surface)}
+.hs4 .hs-sl canvas{max-width:36px;aspect-ratio:1/1}
+@media(prefers-reduced-motion:reduce){.hs4 .hs-step{transition:none}}
 .cs-less:hover{border-color:var(--ink)}
 @media (max-width:719px){.th ol,.th-src{padding-left:0}.th summary em{padding-left:0}}
 @media (max-width:719px){.bd-legend,.bd-hint{display:none}.bd-tools{padding:10px 12px}.bd-read{width:100%}}
@@ -1475,6 +1518,7 @@ class Stack{
     if(wide)box.querySelector(".pane").classList.add("wide");
     box.querySelectorAll(".themes[data-quotes]").forEach(el=>makeQuotes(el.closest(".pane"),BY[el.dataset.quotes]));
     box.querySelectorAll(".pane").forEach(p=>{const n=BY[this.ids[+p.dataset.i]];p.querySelectorAll(".cases[data-cb]").forEach(el=>n&&n.cases&&n.cases[+el.dataset.cb]&&makeCases(el,n.cases[+el.dataset.cb]))});
+    box.querySelectorAll(".hs4[data-shapes]").forEach(el=>makeHS4(el));
     box.querySelectorAll(".board-inline").forEach(el=>{if(boardSide)el.remove();else makeBoard(el,BY[el.dataset.board])});
     box.classList.toggle("board-full",!!boardSide&&boardFullPref());
     if(boardSide){const host=box.querySelector(".board-side");makeBoard(host,BY[this.ids[0]]);boardFullButton(host,BY[this.ids[0]])}
@@ -1620,6 +1664,247 @@ function makeQuotes(pane,n){
   board={select,focus,host:pane};
   return board;
 }
+// гіперсфера (блок ```гіперсфера у нотатці → <div class="hs4" data-shapes>): гіперсфера, тесеракт і 600-комірник
+// проходять крізь наш простір (4D → 3D) — точні 3D-скибки (polySlice), схема на вимір менше, кроки й ряд скибок.
+const makeHS4=(()=>{
+/* кольори */
+const LG=[[31,224,207],[63,167,255],[125,99,255],[255,46,147]];
+const lag=k=>{k=Math.min(1,Math.max(0,k))*3;const i=Math.min(2,Math.floor(k)),f=k-i,a=LG[i],b=LG[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]};
+const rgb=(c,m=1,a=1)=>`rgba(${Math.round(Math.min(255,c[0]*m))},${Math.round(Math.min(255,c[1]*m))},${Math.round(Math.min(255,c[2]*m))},${a})`;
+
+
+/* вектори */
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+
+/* переріз опуклого політопа гіперплощиною w = w0 */
+function polySlice(P,w0){
+  if(w0<=P.wmin||w0>=P.wmax)return null;
+  w0+=1e-7;
+  const V=P.V,cache=new Map();
+  const pt=(a,b)=>{const k=a<b?a*4096+b:b*4096+a;let r=cache.get(k);
+    if(!r){const A=V[a],B=V[b],f=(w0-A[3])/(B[3]-A[3]);r=[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f];cache.set(k,r)}return r};
+  const raw=[];
+  for(const cell of P.cells){const pts=[];for(const [a,b] of cell)if((V[a][3]<w0)!==(V[b][3]<w0))pts.push(pt(a,b));if(pts.length>=3)raw.push(pts)}
+  if(!raw.length)return null;
+  let G=[0,0,0],n=0;for(const r of cache.values()){G[0]+=r[0];G[1]+=r[1];G[2]+=r[2];n++}G=G.map(v=>v/n);
+  const faces=[];let big=0;
+  for(const pts of raw){
+    const c=[0,0,0];for(const p of pts)for(let i=0;i<3;i++)c[i]+=p[i]/pts.length;
+    let nn=[0,0,0],best=0;const d0=sub(pts[0],c);
+    for(let i=1;i<pts.length;i++){const cr=crs(d0,sub(pts[i],c)),m=Math.hypot(...cr);if(m>best){best=m;nn=cr}}
+    if(best<1e-10)continue;
+    nn=nrm(nn);if(dot(nn,sub(c,G))<0)nn=nn.map(v=>-v);
+    const e1=nrm(d0),e2=crs(nn,e1);
+    pts.sort((a,b)=>{const da=sub(a,c),db=sub(b,c);return Math.atan2(dot(da,e2),dot(da,e1))-Math.atan2(dot(db,e2),dot(db,e1))});
+    if(best>1e-5)big++;
+    faces.push({pts,n:nn});
+  }
+  const uniq=new Set();for(const r of cache.values())uniq.add(r.map(v=>Math.round(v*1e4)).join());
+  return{type:'poly',faces,nf:big,nv:uniq.size};
+}
+
+/* тесеракт, що входить вершиною: діагональ (1,1,1,1) стає віссю w */
+const HB=[[.5,.5,-.5,-.5],[.5,-.5,.5,-.5],[.5,-.5,-.5,.5],[.5,.5,.5,.5]],TS=.55;
+const toS=p=>HB.map(r=>r[0]*p[0]+r[1]*p[1]+r[2]*p[2]+r[3]*p[3]);
+const fromS=v=>[0,1,2,3].map(i=>HB[0][i]*v[0]+HB[1][i]*v[1]+HB[2][i]*v[2]+HB[3][i]*v[3]);
+function tesseract(){
+  const V=[];for(let m=0;m<16;m++)V.push(toS([0,1,2,3].map(i=>(m>>i&1?TS:-TS))));
+  const cells=[];
+  for(let k=0;k<4;k++)for(const s of[0,1]){const vs=[];for(let m=0;m<16;m++)if((m>>k&1)===s)vs.push(m);
+    const ed=[];for(const a of vs)for(const b of vs)if(a<b){const x=a^b;if(x&&!(x&(x-1)))ed.push([a,b])}cells.push(ed)}
+  return{V,cells,wmin:-2*TS,wmax:2*TS};
+}
+/* 600-комірник: 120 вершин, 600 тетраедрів; вершина (0,0,0,1) на осі w */
+function cell600(){
+  const ph=(1+Math.sqrt(5))/2,V=[];
+  for(let i=0;i<4;i++)for(const s of[1,-1]){const v=[0,0,0,0];v[i]=s;V.push(v)}
+  for(let m=0;m<16;m++)V.push([0,1,2,3].map(i=>m>>i&1?-.5:.5));
+  const perms=[];const pr=(a,l)=>{if(!a.length){perms.push(l);return}a.forEach((x,i)=>pr(a.filter((_,j)=>j!==i),[...l,x]))};pr([0,1,2,3],[]);
+  const even=perms.filter(p=>{let inv=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)if(p[i]>p[j])inv++;return inv%2===0});
+  const base=[ph/2,.5,1/(2*ph),0];
+  for(const p of even)for(let m=0;m<8;m++){const v=[0,0,0,0];for(let i=0;i<4;i++)v[p[i]]=base[i]*(i<3&&(m>>i&1)?-1:1);V.push(v)}
+  const L2=1/(ph*ph),adj=V.map(()=>new Set());
+  for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++){let d=0;for(let k=0;k<4;k++)d+=(V[i][k]-V[j][k])**2;if(Math.abs(d-L2)<1e-6){adj[i].add(j);adj[j].add(i)}}
+  const cells=[],normals=[];
+  for(let i=0;i<V.length;i++)for(const j of adj[i]){if(j<=i)continue;
+    for(const k of adj[i]){if(k<=j||!adj[j].has(k))continue;
+      for(const l of adj[i]){if(l<=k||!adj[j].has(l)||!adj[k].has(l))continue;
+        const r=[i,j,k,l];cells.push([[i,j],[i,k],[i,l],[j,k],[j,l],[k,l]]);
+        normals.push([0,1,2,3].map(d=>r.reduce((s,v)=>s+V[v][d],0)/4))}}}
+  const h=Math.hypot(...normals[0]);
+  return{V,cells,wmin:-1,wmax:1,N:normals.map(c=>c.map(v=>v/h)),h};
+}
+
+let T4,C6;
+const SHAPES=[
+ {id:'hypersphere',name:'гіперсфера',rel:'коло → сфера → гіперсфера',E:1,m:.08,a1:.9,
+  say:['нічого','цятка — нізвідки','куля росте','куля найбільша','куля меншає','зникла без сліду'],
+  steps:['Гіперсфера торкається нашого простору однією точкою — посеред кімнати нізвідки з\'являється цятка.','Вона заглиблюється в наш простір — цятка стає кулькою, яка росте.','Наш простір перетинає її «екватор» — куля найбільша.','Гіперсфера рухається далі — куля меншає до точки й безслідно зникає.'],
+  geom:w=>Math.abs(w)<1?{type:'sphere',r:Math.sqrt(1-w*w)}:null,inside:(x,w)=>x*x+w*w<=1},
+ {id:'tesseract',name:'тесеракт',rel:'квадрат → куб → тесеракт · входить вершиною',E:2*TS,m:.04,a1:.9,
+  say:['нічого','цятка — нізвідки','тетраедр росте, кути зрізаються','октаедр','кути відростають, тетраедр меншає','зник без сліду'],
+  steps:['Тесеракт торкається простору вершиною — з\'являється цятка.','Цятка стає тетраедром, що росте; згодом його кути зрізаються.','Посередині — правильний октаедр.','Далі — перевернутий тетраедр, що меншає до точки й зникає.'],
+  geom:w=>polySlice(T4||(T4=tesseract()),w),inside:(x,w)=>Math.max(...fromS([x,0,0,w]).map(Math.abs))<=TS},
+ {id:'600-cell',name:'600-комірник',rel:'ікосаедр → 600-комірник · довкола кожної вершини — ікосаедр',E:1,m:.03,a1:.85,
+  say:['нічого','цятка — нізвідки','ікосаедр, граней більшає','ікосидодекаедр','граней меншає, знову ікосаедр','зник без сліду'],
+  steps:['Вершина торкається простору — з\'являється цятка.','Цятка стає ікосаедром, далі граней дедалі більше.','Рівно посередині — ікосидодекаедр: 20 трикутників і 12 п\'ятикутників.','Усе у зворотному порядку: ікосаедр, точка, порожнеча.'],
+  geom:w=>polySlice(C6||(C6=cell600()),w),inside:(x,w)=>{const P=C6||(C6=cell600());for(const n of P.N)if(n[0]*x+n[3]*w>P.h)return false;return true}},
+];
+
+const HS4_HTML='<div class="hs-tabs" role="group" aria-label="Форма"></div>\n<div class="k hs-rel"></div>\n<div class="hs-stage">\n  <div><div class="k">наш простір · тягніть, щоб повернути</div><canvas class="hs-space" tabindex="0" aria-label="Наш тривимірний простір і скибка чотиривимірної форми. Стрілки повертають сцену."></canvas></div>\n  <div><div class="k hs-pcap">на вимір менше: переріз x–w. Наш простір — лінія, w — напрям, якого ми не бачимо</div><canvas class="hs-plan" aria-label="Схема на вимір менше"></canvas></div>\n</div>\n<div class="hs-now" aria-live="polite"><b class="hs-say">бачимо: нічого</b><span class="k hs-num"></span></div>\n<div class="hs-bar">\n  <button class="hs-play" type="button">пауза</button>\n  <input class="hs-t" type="range" min="0" max="1000" value="0" aria-label="Час">\n  <div class="hs-sp" role="group" aria-label="Швидкість"><button type="button" data-s=".5" aria-pressed="false">0,5×</button><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="2" aria-pressed="false">2×</button></div>\n</div>\n<div class="hs-steps"></div>\n<div class="hs-sl"></div>';
+return function(box){
+  if(box.dataset.on)return;box.dataset.on='1';
+  const want=(box.dataset.shapes||'').split(',').filter(Boolean);
+  const SH=want.length?want.map(id=>SHAPES.find(s=>s.id===id)).filter(Boolean):SHAPES;
+  if(!SH.length)return;
+  box.innerHTML=HS4_HTML;
+  const q=s=>box.querySelector(s),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let C={};
+function pal(){const p=document.createElement('i');box.append(p);
+  for(const [k,v] of [['ink','--ink'],['muted','--muted'],['rule','--rule']]){p.style.color=`var(${v})`;C[k]=getComputedStyle(p).color}p.remove();C.mono=getComputedStyle(box).getPropertyValue('--f-mono').trim()||'monospace'}
+/* стан */
+let S=SH[0],t=0,speed=1,playing=!RM,hold=0,yaw=.55,pitch=.42,userCam=false,G=null,Gw=NaN;
+const DUR=11,L=1.3,W0=()=>S.E*1.35,wl=()=>-W0()+2*W0()*t;
+function geomNow(){const w=wl();if(w!==Gw){Gw=w;G=S.geom(w)}return G}
+
+/* 3D */
+function cam(yw,pt){const cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(pt),sp=Math.sin(pt);
+  return p=>{const x1=p[0]*cy-p[1]*sy,y1=p[0]*sy+p[1]*cy;return[x1,p[2]*cp-y1*sp,y1*cp+p[2]*sp]}}
+const LV=nrm([-.45,.7,-.55]),DC=7;
+function draw3(x,w,h,g,U,o){
+  const cx=w/2,cy=h/2,V=cam(o.yaw,o.pitch);
+  const sc=v=>{const f=DC/(DC+v[2]);return[cx+v[0]*U*f,cy-v[1]*U*f,v[2]]};
+  const col=s=>lag(((s[0]-cx)+(s[1]-cy))/(U*2.4)+.5);
+  if(o.frame){const a=1.15;x.strokeStyle=C.rule;x.lineWidth=1;x.beginPath();
+    const P=[];for(let m=0;m<8;m++)P.push(sc(V([m&1?a:-a,m&2?a:-a,m&4?a:-a])));
+    for(let m=0;m<8;m++)for(const b of[1,2,4])if(!(m&b)){x.moveTo(P[m][0],P[m][1]);x.lineTo(P[m|b][0],P[m|b][1])}x.stroke()}
+  if(!g){if(o.frame){const p=sc(V([0,0,0]));x.strokeStyle=C.muted;x.beginPath();x.moveTo(p[0]-4,p[1]);x.lineTo(p[0]+4,p[1]);x.moveTo(p[0],p[1]-4);x.lineTo(p[0],p[1]+4);x.stroke()}return}
+  const lw=o.lw||1;
+  if(g.type==='sphere'){
+    const p=sc(V([0,0,0])),R=Math.max(g.r*U,o.dot||2.5);
+    const gr=x.createLinearGradient(p[0]-R,p[1]-R,p[0]+R,p[1]+R);LG.forEach((c,i)=>gr.addColorStop(i/3,rgb(c)));
+    x.fillStyle=gr;x.beginPath();x.arc(p[0],p[1],R,0,7);x.fill();
+    if(g.r*U>8){const pts=[];for(let i=0;i<=72;i++){const a=i/72*2*Math.PI,v=V([g.r*Math.cos(a),g.r*Math.sin(a),0]);pts.push([cx+v[0]*U,cy-v[1]*U,v[2]])}
+      for(const back of[true,false]){x.setLineDash(back?[3,4]:[]);x.strokeStyle=back?'rgba(20,20,20,.5)':'rgba(20,20,20,.8)';x.lineWidth=lw;x.beginPath();
+        for(let i=0;i<72;i++){const a=pts[i],b=pts[i+1];if((a[2]+b[2]>0)===back){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}}x.stroke()}x.setLineDash([])}
+    return;
+  }
+  const F=g.faces.map(f=>{const vs=f.pts.map(V),s=vs.map(sc),nv=V(f.n);let d=0,c=[0,0,0];
+    for(const v of vs){d+=v[2];c[0]+=v[0];c[1]+=v[1];c[2]+=v[2]}c=c.map(r=>r/vs.length);
+    return{s,nv,d:d/vs.length,front:dot(nv,[c[0],c[1],c[2]+DC])<0}});
+  let ext=0;for(const f of F)for(const p of f.s)ext=Math.max(ext,Math.abs(p[0]-F[0].s[0][0]),Math.abs(p[1]-F[0].s[0][1]));
+  if(ext<3){const p=F[0].s[0];x.fillStyle=rgb(LG[1]);x.beginPath();x.arc(p[0],p[1],o.dot||2.5,0,7);x.fill();return}
+  x.lineWidth=lw;x.setLineDash([3,4]);x.strokeStyle=C.muted;x.globalAlpha=.6;x.beginPath();
+  for(const f of F)if(!f.front){x.moveTo(f.s[0][0],f.s[0][1]);for(const p of f.s)x.lineTo(p[0],p[1]);x.closePath()}
+  x.stroke();x.setLineDash([]);x.globalAlpha=1;
+  F.filter(f=>f.front).sort((a,b)=>b.d-a.d).forEach(f=>{
+    const c=[0,0];for(const p of f.s){c[0]+=p[0]/f.s.length;c[1]+=p[1]/f.s.length}
+    const l=Math.max(0,dot(f.nv,LV));
+    x.fillStyle=rgb(col(c),.74+.36*l,.93);x.strokeStyle='rgba(20,20,20,.6)';
+    x.beginPath();x.moveTo(f.s[0][0],f.s[0][1]);for(const p of f.s)x.lineTo(p[0],p[1]);x.closePath();x.fill();x.stroke()});
+}
+function fit(c){const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h]}
+const spc=q('.hs-space'),plc=q('.hs-plan');
+function drawSpace(){const [x,w,h]=fit(spc);draw3(x,w,h+14,geomNow(),Math.min(w,h)*.25,{yaw,pitch,frame:true})}
+
+/* схема на вимір менше */
+const contour={};
+function planSegs(){
+  if(contour[S.id])return contour[S.id];
+  const segs=[],N=200,h=2*L/N,v=[];
+  for(let i=0;i<=N;i++){v[i]=[];for(let j=0;j<=N;j++)v[i][j]=S.inside(-L+i*h,-L+j*h)?-1:1}
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],pts=[];
+    for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4];if(v[a[0]][a[1]]!==v[b[0]][b[1]])pts.push([-L+(a[0]+b[0])/2*h,-L+(a[1]+b[1])/2*h])}
+    if(pts.length>=2)segs.push(pts.slice(0,2));if(pts.length===4)segs.push(pts.slice(2))}
+  return contour[S.id]=segs;
+}
+function drawPlan(){
+  const [x,w,h]=fit(plc),top=q('.hs-pcap').offsetHeight+22,cx=w/2,cy=top+(h-top)/2;
+  const s=Math.min((h-top-16)/(2*(W0()+S.E)),(w-40)/(2*L)),wv=wl();
+  const X=a=>cx+a*s,Y=b=>cy-(b-wv)*s;
+  x.lineWidth=1;x.strokeStyle=C.rule;x.setLineDash([2,4]);x.beginPath();x.moveTo(cx,top);x.lineTo(cx,h-8);x.stroke();x.setLineDash([]);
+  x.font=`12px ${C.mono}, monospace`;x.fillStyle=C.muted;x.textBaseline='middle';x.fillText('w',cx+8,top+6);
+  x.strokeStyle=C.ink;x.beginPath();x.moveTo(12,cy);x.lineTo(w-12,cy);x.stroke();
+  x.textAlign='right';x.fillText('наш простір',w-12,cy-12);x.textAlign='left';
+  x.strokeStyle=C.muted;x.beginPath();for(const [a,b] of planSegs()){x.moveTo(X(a[0]),Y(a[1]));x.lineTo(X(b[0]),Y(b[1]))}x.stroke();
+  const N=320,runs=[];let st=null;
+  for(let i=0;i<=N;i++){const a=-L+2*L*i/N,ins=S.inside(a,wv);if(ins&&st===null)st=a;if((!ins||i===N)&&st!==null){runs.push([st,ins?a:a-2*L/N]);st=null}}
+  x.lineWidth=4;x.lineCap='round';
+  for(const [a,b] of runs){const g=x.createLinearGradient(X(a),0,X(b)+.01,0);LG.forEach((c,i)=>g.addColorStop(i/3,rgb(c)));
+    x.strokeStyle=g;x.beginPath();x.moveTo(X(a),cy);x.lineTo(X(b)+.01,cy);x.stroke()}
+  x.lineCap='butt';
+}
+
+/* кроки, скибки, вкладки */
+const NS=13;let slw=[],sb=[];
+const phase=w=>{const u=w/S.E;return u<-1.005?0:u<-S.a1?1:u<-S.m?2:u<=S.m?3:u<=1.005?4:5};
+function thumbs(){sb.forEach((b,i)=>{const [x,w,h]=fit(b.firstChild);draw3(x,w,h,S.geom(slw[i]),w*.27,{yaw:.55,pitch:.42,lw:.7,dot:1.6})})}
+const tabs=q('.hs-tabs');
+tabs.innerHTML=SH.map(s=>`<button type="button" data-id="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
+tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>setShape(b.dataset.id));
+if(SH.length<2)tabs.style.display='none';
+function setShape(id){
+  S=SH.find(s=>s.id===id)||SH[0];Gw=NaN;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===S.id));
+  q('.hs-rel').textContent=S.rel;
+  q('.hs-steps').innerHTML=S.steps.map((_,i)=>`<div class="hs-step" data-k="${i+1}"><i><span>0${i+1}</span></i><span></span></div>`).join('');
+  box.querySelectorAll('.hs-step>span').forEach((el,i)=>el.textContent=S.steps[i]);
+  slw=Array.from({length:NS},(_,i)=>S.E*(-.985+1.97*i/(NS-1)));
+  q('.hs-sl').innerHTML=slw.map((_,i)=>`<button type="button" aria-label="Скибка ${i+1}"><canvas></canvas></button>`).join('');
+  sb=[...q('.hs-sl').children];
+  sb.forEach((el,i)=>el.onclick=()=>{t=(slw[i]+W0())/(2*W0());playing=false;hold=0;update()});
+  t=playing?0:(-S.E*.45+W0())/(2*W0());
+  requestAnimationFrame(()=>{thumbs();update()});
+}
+const rng=q('.hs-t'),pb=q('.hs-play');
+function update(){
+  const w=wl(),ph=phase(w),g=geomNow();
+  q('.hs-say').textContent='бачимо: '+S.say[ph];
+  let extra='';
+  if(g&&g.type==='sphere')extra=` · радіус кулі ${g.r.toFixed(2)}`;
+  if(g&&g.type==='poly'&&g.nf>=4)extra=` · граней ${g.nf} · вершин ${g.nv}`;
+  q('.hs-num').textContent=`w = ${w>=0?'+':'−'}${Math.abs(w).toFixed(2)}${extra}`;
+  const k=ph===5?4:ph;
+  box.querySelectorAll('.hs-step').forEach(li=>li.classList.toggle('on',+li.dataset.k===k));
+  let best=0,bd=1e9;slw.forEach((s,i)=>{const d=Math.abs(s-w);if(d<bd){bd=d;best=i}});
+  sb.forEach((el,i)=>el.classList.toggle('on',i===best&&bd<S.E*.08));
+  rng.value=Math.round(t*1000);pb.textContent=playing?'пауза':'грати';
+  drawSpace();drawPlan();
+}
+rng.oninput=()=>{t=rng.value/1000;playing=false;hold=0;update()};
+pb.onclick=()=>{playing=!playing;if(playing&&t>=1)t=0;update()};
+box.querySelectorAll('.hs-sp button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;box.querySelectorAll('.hs-sp button').forEach(o=>o.setAttribute('aria-pressed',o===b))});
+
+/* обертання сцени */
+let drag=null;
+spc.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];userCam=true;spc.setPointerCapture(e.pointerId)});
+spc.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.3,Math.min(1.3,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY];drawSpace()});
+const up=()=>drag=null;spc.addEventListener('pointerup',up);spc.addEventListener('pointercancel',up);
+spc.addEventListener('keydown',e=>{const k={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,-.12],ArrowDown:[0,.12]}[e.key];
+  if(k){e.preventDefault();userCam=true;yaw+=k[0];pitch=Math.max(-1.3,Math.min(1.3,pitch+k[1]));drawSpace()}});
+
+/* цикл: зупиняється сам, коли нотатку закрили */
+const ro=new ResizeObserver(()=>{box.classList.toggle('narrow',box.clientWidth<560);thumbs();update()});ro.observe(box);
+const retheme=()=>{pal();thumbs();update()},mq=matchMedia('(prefers-color-scheme: dark)');
+const mo=new MutationObserver(retheme);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});mq.addEventListener('change',retheme);
+let last=performance.now();
+function loop(now){
+  if(!box.isConnected){ro.disconnect();mo.disconnect();mq.removeEventListener('change',retheme);return}
+  const dt=Math.min(.05,(now-last)/1000);last=now;let dirty=false;
+  if(playing){if(t>=1){hold+=dt;if(hold>1.4){t=0;hold=0}}else{const slow=Math.abs(wl())<S.E+.03?1:2.2;t=Math.min(1,t+dt*speed*slow/DUR)}dirty=true}
+  if(!RM&&!userCam&&!drag){yaw+=dt*.18;if(!playing)drawSpace()}
+  if(dirty)update();
+  requestAnimationFrame(loop);
+}
+pal();
+setShape(SH[0].id);
+requestAnimationFrame(loop);
+};
+})();
 // база кейсів (блок ````кейси у нотатці): сітка карток; на картці — роки · місце, назва, коротко до чого призвело, тип вади,
 // колонка-винуватиця. Клік розгортає картку на всю ширину: схема і повний текст кейсу. Кнопки-вади фільтрують сітку.
 const CS_COLORS=["#ff8c00","#ff2e93","#3fa7ff","#7d63ff","#1fbfae","#e0245e","#b08900","#5a9e2f","#8a6cff","#00a3c4"];
