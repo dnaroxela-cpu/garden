@@ -1668,6 +1668,17 @@ async function mediaInfo(file, id, html, cache) {
 //   `! колонка ТИП` — колонка-винуватиця, `~ колонка …` — колонки, якої не було, `→ текст` — підпис під схемою;
 //   решта — текст кейсу без змін; пункт `* Наслідки для людей: …` / `* Де почитати:` з вкладеним списком стає підрозділом.
 const CASES_FENCE = /^(`{3,}|~{3,})[ \t]*(?:кейси|cases)[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm;
+// Гіперсфера: блок ```гіперсфера (або ```hypersphere) у нотатці стає анімацією 4D → 3D (makeHS4() у шаблоні).
+// Рядки всередині блоку — які форми показати і в якому порядку: гіперсфера, тесеракт, 600-комірник; порожній блок — усі три.
+const HS4_FENCE = /^(`{3,}|~{3,})[ \t]*(?:гіперсфера|hypersphere)[ \t]*\n([\s\S]*?)^\1[ \t]*$/gm;
+const HS4_SHAPES = [[/гіперсфер|hypersphere|сфер|sphere/i, 'hypersphere'], [/тесеракт|tesseract|куб|cube|квадрат/i, 'tesseract'], [/600|ікосаедр|icosa/i, '600-cell']];
+function extractHyperBlocks(body) {
+  return body.replace(HS4_FENCE, (all, fence, src) => {
+    const ids = [];
+    for (const line of src.split('\n')) { const m = HS4_SHAPES.find(([re]) => re.test(line)); if (m && !ids.includes(m[1])) ids.push(m[1]); }
+    return `\n<div class="hs4" data-shapes="${ids.join(',')}"></div>\n`;
+  });
+}
 function extractCaseBlocks(body) {
   const blocks = [];
   const out = body.replace(CASES_FENCE, (all, fence, src) => {
@@ -1764,7 +1775,7 @@ async function buildApp(files, coversCache) {
     const id = path.basename(file.slug);
     const canvas = canvases[file.title.trim().toLowerCase()];
     const board = !canvas && isBoardNote(file) ? parseBoard(file.body) : null;
-    const cb = !canvas && !board ? extractCaseBlocks(file.body) : { body: file.body, blocks: [] };
+    const cb = !canvas && !board ? extractCaseBlocks(extractHyperBlocks(file.body)) : { body: file.body, blocks: [] };
     // у дошці [[#^id|текст]] веде до цитати на дошці
     const qrefs = s => board || canvas ? s.replace(/\[\[#\^([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, q, t) => `<a href="#" data-q="${q}">${t || q}</a>`) : s;
     const withWikilinks = convertWikilinks(qrefs(board ? board.intro : cb.body), files);
