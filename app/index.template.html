@@ -2203,16 +2203,17 @@ const READ={"The Order Of Time":"зараз","Awe. The Transformative Power":"20
 const PROGRESS=b=>{const p=(b.props||[]).find(([k])=>/^(progress|прогрес|прочитано)$/i.test(k));if(!p)return null;const v=String(p[1]),f=v.match(/(\d+(?:[.,]\d+)?)\s*(?:\/|з|of)\s*(\d+)/);
   let n=f?100*parseFloat(f[1].replace(",","."))/parseFloat(f[2]):parseFloat(v.replace(",","."));if(isNaN(n))return null;if(!f&&!/%/.test(v)&&n<=1)n*=100;return Math.max(0,Math.min(100,Math.round(n)))};
 const READING_NOW=b=>(b.props||[]).some(([k,v])=>/^(status|статус|reading|стан)$/i.test(k)&&/чита|зараз|reading|in progress|current/i.test(v)&&!/прочита|хочу|want|to read|read$/i.test(v));
+const NOW_SORT=Date.now()+1; // один на всіх: інакше порядок «читаю зараз» щоразу інший
 BOOKS.forEach(b=>{const k=Object.keys(READ).find(k=>b.title.startsWith(k)),r=k&&READ[k].match(/^(\d{4})(?:-(\d{2}))?$/);
-  if(READING_NOW(b)||k&&READ[k]==="зараз"){b.reading=b.readExact=true;b.readYear=new Date().getFullYear();b.readSort=Date.now()+1;b.readLabel="читаю";return}
+  if(READING_NOW(b)||k&&READ[k]==="зараз"){b.reading=b.readExact=true;b.readYear=new Date().getFullYear();b.readSort=NOW_SORT;b.readLabel="читаю";return}
   const m=r||b.html.replace(/<[^>]+>/g," ").match(/(?:Дата|Рік)\s+прочитання:\s*(\d{4})/i);
   if(m&&m[2]){b.readYear=+m[1];b.readExact=true;b.readSort=Date.UTC(+m[1],+m[2],0);b.readLabel=new Date(b.readSort).toLocaleDateString("uk-UA",{month:"short",timeZone:"UTC"})}
   else if(m){b.readYear=+m[1];b.readExact=true;b.readSort=Date.UTC(+m[1],11,31);b.readLabel=m[1]}
   else{const d=new Date(b.date);b.readYear=d.getFullYear();b.readExact=false;b.readSort=b.date;b.readLabel=d.toLocaleDateString("uk-UA",{month:"short"})}});
 BOOKS.forEach((b,i)=>{b.spine=SPINES[i%SPINES.length];b.w=Math.round(24+40*Math.sqrt(words(b)/maxW));b.h=200+hash(b.id)%70;
   const m=(b.book||"").match(/·\s*(\d{4})/);b.year=m?+m[1]:null;b.author=(b.book||"").split("·")[0].trim();const[h,s,l]=hsl(b.spine[0]);b.hue=s<.18?400+l*100:h});
-const ARR={shelf:"як на полиці",cards:"картками",read:"коли прочитала",color:"кольором",year:"роком видання",topic:"темою",length:"товщиною",timeline:"на шкалі часу"};
-let arrange="shelf";   // Полиця завжди відкривається «як на полиці»; вибір у фільтрі не запам'ятовується
+const ARR={cards:"картками",shelf:"як на полиці",read:"коли прочитала",color:"кольором",year:"роком видання",topic:"темою",length:"товщиною",timeline:"на шкалі часу"};
+let arrange="cards";   // Полиця завжди відкривається «картками»; вибір у фільтрі не запам'ятовується
 // «як на полиці»: один рядок книжок за роком видання; книжка — 3D-блок (корінець, обкладинка, зріз сторінок),
 // наведена (або відкрита) і «читаю зараз» повертаються обкладинкою вперед
 const BK=()=>matchMedia("(max-width:719px)").matches?.78:1;   // на телефоні книжки менші
@@ -2318,7 +2319,7 @@ function renderBooks(){
       c.animate([{transform:`translateX(${dx}px)`},{transform:"none"}],{duration:700+i*12,easing:"cubic-bezier(.2,.8,.2,1)"})});
     return}
   let h=bar;
-  const cardsHTML=()=>`<div class="agrid">${[...BOOKS].sort((a,b)=>(!!b.reading-!!a.reading)||b.readSort-a.readSort).map(b=>{const t=short(b.title).length;
+  const cardsHTML=()=>`<div class="agrid">${[...BOOKS].sort((a,b)=>(!!b.reading-!!a.reading)||b.readSort-a.readSort||(b.date>a.date?1:b.date<a.date?-1:a.title.localeCompare(b.title))).map(b=>{const t=short(b.title).length;
     return `<button class="acard${b.reading?" now":""}" data-book="${b.id}" aria-expanded="${shelfStack&&shelfStack.ids[0]===b.id}" aria-label="${esc(short(b.title))}${b.author?" — "+esc(b.author):""}"><span class="acover" style="background:${b.spine[0]};color:${b.spine[1]}">
       <span class="a-t${t>70?" l":t>34?" m":""}">${esc(short(b.title))}</span>${b.cover?`<img class="a-img" src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>
     <span class="a-cap">${b.reading?`<i class="a-bar" style="--p:${PROGRESS(b)??100}%"></i>`:""}<span class="w-t">${esc(short(b.title))}</span><b>${esc(b.author||"автор невідомий")}${b.year?" · "+b.year:""}</b>${b.reading?`<em class="a-pr">${PROGRESS(b)!=null?`прочитано ${PROGRESS(b)}%`:"читаю зараз"}</em>`:""}</span></button>`}).join("")}</div>`;
@@ -2327,11 +2328,14 @@ function renderBooks(){
   h+=threadStripHTML();
   h+=`<svg class="threads" aria-hidden="true"></svg>`;
   box.innerHTML=h;
+  if(arrange==="cards")requestAnimationFrame(()=>fitTitles(box));
   // FLIP: glide spines from their old place to the new one
   if(before.size&&!REDUCED)box.querySelectorAll(".spine").forEach(s=>{const a=before.get(s.dataset.book);if(!a)return;const b=s.getBoundingClientRect();const dx=a.left-b.left,dy=a.bottom-b.bottom;if(!dx&&!dy)return;
     s.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:650+Math.random()*250,easing:"cubic-bezier(.2,.8,.2,1)"})});
 }
 const shelfStack=new Stack($("#shelf-panes"),{closeFirst:true,onEmpty:()=>{document.body.classList.remove("book-open");renderBooks()},onChange:()=>{document.querySelectorAll("#t-books [data-book]").forEach(s=>s.setAttribute("aria-expanded",shelfStack.ids[0]===s.dataset.book))}});
+// картки малюються ще до відкриття Полиці: підганяємо назви, коли вона з'явилась чи змінила ширину
+new ResizeObserver(()=>{if(arrange==="cards")requestAnimationFrame(()=>fitTitles($("#t-books")))}).observe($("#t-books"));
 $("#t-books").addEventListener("pointerover",e=>{const sp=e.target.closest(".spine");if(sp)drawThreads(sp)});
 $("#t-books").addEventListener("pointerout",e=>{const sp=e.target.closest(".spine");if(sp&&!sp.contains(e.relatedTarget))drawThreads(null)});
 $("#t-books").addEventListener("focusin",e=>{const sp=e.target.closest(".spine");if(sp)drawThreads(sp)});
