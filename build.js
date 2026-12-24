@@ -1770,6 +1770,53 @@ async function articleMeta(title, cache) {
   } catch (e) { return null; } // збій мережі не кешуємо
 }
 
+// уточнення до пунктів «Reading List», де автора чи назву не розібрати (краще виправити сам пункт у нотатці)
+const WANT_FIX = {
+  'Nagel’s What Is It Like to Be a Bat?': { title: 'What Is It Like to Be a Bat?', author: 'Thomas Nagel', year: 1974 },
+  'Gregg’s Are Dolphins Really Smart?': { title: 'Are Dolphins Really Smart?', author: 'Justin Gregg', year: 2013 },
+  'King’s How Animals Grieve': { title: 'How Animals Grieve', author: 'Barbara J. King', year: 2013 },
+  'Cataloging The World: Paul Otlet and the Birth of the Information Age': { author: 'Alex Wright', year: 2014 },
+  'Underlands': { title: 'Underland' },
+  // noCover: пошук знаходить обкладинку іншої книжки — лишаємо колір із назвою, доки немає своєї в app/covers/
+  'Understanding Understanding': { noCover: true, year: 2017 },
+  'You and Your Research': { noCover: true },
+  'The Power of Inquiry': { noCover: true },
+};
+// нотатка «Reading List» → розділи з книжками. Пункт: «Назва by Автор (рік)», 🐬 — вже вдома, «перечитати» в дужках — лишається,
+// навіть якщо книжка вже є на Полиці. Заголовки «План: найближчим часом», «План: 2027» — план читання: списки назв із розділів
+function parseReadingList(html) {
+  const txt = h => h.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+  const bare = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const piles = [], planned = []; let cur = null, plan = null;
+  for (const m of html.matchAll(/<(h[1-6])[^>]*>([\s\S]*?)<\/\1>|<li[^>]*>([\s\S]*?)(?=<li|<\/li>|<\/[ou]l>)/g)) {
+    if (m[1]) {
+      const name = txt(m[2]), p = name.match(/^план(?![\p{L}])[^\p{L}\p{N}]*(.*)$/iu);
+      plan = p ? (p[1].match(/\d{4}/) || ['скоро'])[0] : null;
+      if (!p) { cur = { name, items: [] }; piles.push(cur); }
+      continue;
+    }
+    const raw = txt(m[3].replace(/<[ou]l[\s\S]*$/, '')); if (!raw) continue;
+    const t = raw.replace(/🐬/gu, '').replace(/\s+/g, ' ').trim();
+    const [head, ...by] = t.split(/\sby\s/), paren = head.match(/^(.+?)\s*\([^)]*\d{4}[^)]*\)\s*(.*)$/);
+    const title = (paren ? paren[1] : head).trim();
+    const year = (t.match(/\([^)]*?(\d{4})[^)]*\)/) || [])[1];
+    const it = { title, author: by.join(' by ').replace(/\(.*?\)/g, '').trim() || (paren ? paren[2].trim() : ''), home: raw.includes('🐬') };
+    if (year) it.year = +year;
+    if (/перечитати/i.test(raw)) it.again = true;
+    Object.assign(it, WANT_FIX[title]);
+    if (plan) { planned.push({ it, plan }); continue; }
+    if (!cur) { cur = { name: 'Інше', items: [] }; piles.push(cur); }
+    cur.items.push(it);
+  }
+  for (const { it, plan } of planned) {
+    const found = piles.flatMap(p => p.items).find(x => bare(x.title) === bare(it.title));
+    if (found) { found.plan = plan; continue; }
+    let other = piles.find(p => p.name === 'Інше');
+    if (!other) piles.push(other = { name: 'Інше', items: [] });
+    other.items.push({ ...it, plan });
+  }
+  return piles;
+}
 async function buildApp(files, coversCache) {
   const notes = files.filter(f => f.folder && f.title.trim().toLowerCase() !== 'стежки');
   const ids = new Set(notes.map(f => path.basename(f.slug)));
@@ -1835,19 +1882,11 @@ async function buildApp(files, coversCache) {
   // з обкладинкою і роком: app/covers/<назва-через-дефіси>.* або covers.json → Open Library / iTunes (кеш want:Назва)
   const rl = data.find(n => n.title === 'Reading List');
   if (rl) {
-    const txt = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
-    const piles = []; let cur = null;
-    for (const m of rl.html.matchAll(/<(h[1-4])[^>]*>([\s\S]*?)<\/\1>|<li[^>]*>([\s\S]*?)(?=<li|<\/li>|<\/[ou]l>)/g)) {
-      if (m[1]) { cur = { name: txt(m[2]), items: [] }; piles.push(cur); continue; }
-      const raw = txt(m[3].replace(/<[ou]l[\s\S]*$/, '')); if (!raw) continue;
-      if (!cur) { cur = { name: 'Інше', items: [] }; piles.push(cur); }
-      const home = raw.includes('🐬'), t = raw.replace(/🐬/g, '').trim(), parts = t.split(/\sby\s/);
-      cur.items.push({ title: parts[0].trim(), author: parts.slice(1).join(' by ').replace(/\(.*?\)/g, '').trim(), home });
-    }
+    const piles = parseReadingList(rl.html);
     for (const it of piles.flatMap(p => p.items)) {
       const own = ownCover(it.title.replace(/\s+/g, '-').toLowerCase());
       const key = 'want:' + it.title;
-      if (!mediaCache[key] || (!mediaCache[key].cover && !own)) {
+      if (!mediaCache[key] || (!mediaCache[key].cover && !own && !it.noCover)) {
         let year = null;
         try {
           const q = new URLSearchParams({ title: it.title, limit: '5', fields: 'first_publish_year' });
@@ -1855,10 +1894,11 @@ async function buildApp(files, coversCache) {
           const r = await (await fetch(`https://openlibrary.org/search.json?${q}`)).json();
           year = (r.docs || []).map(d => d.first_publish_year).filter(Boolean).sort((a, b) => a - b)[0] || null;
         } catch (e) {}
-        mediaCache[key] = { cover: own ? null : await fetchBookCover(it.title, it.author), year };
+        mediaCache[key] = { cover: own || it.noCover ? null : await fetchBookCover(it.title, it.author), year };
       }
-      it.cover = own || mediaCache[key].cover || null;
-      it.year = mediaCache[key].year || null;
+      it.cover = own || (!it.noCover && mediaCache[key].cover) || null;
+      delete it.noCover;
+      it.year = it.year || mediaCache[key].year || null;
     }
     rl.want = piles.filter(p => p.items.length);
     const miss = rl.want.flatMap(p => p.items).filter(i => !i.cover).map(i => i.title);

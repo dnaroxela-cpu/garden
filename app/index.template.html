@@ -968,6 +968,18 @@ body.book-open .shelf-drawer{transform:none}
 .want-bar{justify-content:space-between}.want-bar .home{vertical-align:middle}
 .want-grp{margin-top:48px}.want-grp .agrid{margin-top:20px}
 .acard .a-cap .w-t{order:-1;color:var(--ink);font-size:15px;line-height:1.3;-webkit-line-clamp:2}
+/* план читання: групи «найближчим часом», рік…; у режимі «планувати» під кожною книжкою — вибір, коли читати */
+.want-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.want-tools button{font:inherit;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:99px;padding:6px 14px;cursor:pointer}
+.want-tools button:hover,.want-tools button[aria-pressed="true"]{border-color:var(--ink)}
+.want-hint{margin:10px 0 0;max-width:68ch;color:var(--muted)}
+.want-plan .grp-l{display:flex;align-items:baseline;gap:10px;font-size:13px}
+.want-plan .grp-l b{font:700 26px/1.15 'Onest',system-ui,sans-serif;letter-spacing:-.015em;color:var(--ink)}
+.want-plan.last{padding-bottom:48px;border-bottom:1px solid var(--rule)}
+.w-when{display:block;margin-top:auto}
+.w-when select{width:100%;font:12px var(--f-mono);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:99px;padding:7px 24px 7px 12px;cursor:pointer;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:right 14px center,right 9px center;background-size:5px 5px;background-repeat:no-repeat}
+.w-when select.on{border-color:var(--ink)}
+@media (max-width:600px){.w-when select{font-size:16px;padding:6px 22px 6px 10px}}
 .want-card{cursor:default}.want-card:hover .acover{translate:none}.want-card .a-cap b .home{display:inline-block;vertical-align:middle;margin-left:4px}
 .shelf-area.tl-mode{flex-direction:column;align-items:stretch}.shelf-area.tl-mode .shelf-main{flex-basis:auto}
 .piles{display:flex;flex-direction:column;gap:10px;flex:0 1 auto;min-width:0;padding-bottom:0}
@@ -1272,7 +1284,7 @@ footer.site-foot:has(.foot-photo)>:not(.foot-photo){border-top:0}
     <div class="tabs folders" role="tablist" aria-label="Полиця">
       <button data-tab="books" aria-current="true">книжки</button>
       <button data-tab="articles">статті</button>
-      <!-- <button data-tab="want">Хочу прочитати</button> — вкладку поки сховано -->
+      <button data-tab="want">хочу прочитати</button>
       <button data-tab="films">фільми</button>
       <button data-tab="series">серіали</button>
       <button data-tab="quotes">цитати</button>
@@ -2267,7 +2279,7 @@ function timelineHTML(){
 
 // reading queue from the «Reading List» note, piled by section; 🐬 = already at home
 const RL=NOTES.find(n=>n.title==="Reading List");
-const PILES=(()=>{if(!RL)return[];if(RL.want)return RL.want.map(p=>({...p,items:p.items.filter(it=>!BOOKS.some(b=>short(b.title).toLowerCase().startsWith(it.title.toLowerCase().slice(0,14))))})).filter(p=>p.items.length);const doc=new DOMParser().parseFromString(RL.html,"text/html");const out=[];let cur=null;
+const PILES=(()=>{if(!RL)return[];if(RL.want)return RL.want.map(p=>({...p,items:p.items.filter(it=>it.again||!BOOKS.some(b=>short(b.title).toLowerCase().startsWith(it.title.toLowerCase().slice(0,14))))})).filter(p=>p.items.length);const doc=new DOMParser().parseFromString(RL.html,"text/html");const out=[];let cur=null;
   doc.body.querySelectorAll("h1,h2,h3,h4,li").forEach(el=>{if(/^H/.test(el.tagName)){cur={name:el.textContent.trim(),items:[]};out.push(cur);return}
     if(!cur){cur={name:"Інше",items:[]};out.push(cur)}
     const raw=el.textContent.trim();if(!raw)return;const home=raw.includes("🐬");const t=raw.replace("🐬","").trim();const m=t.split(/\sby\s/);
@@ -2360,15 +2372,52 @@ $("#t-books").addEventListener("click",e=>{
   document.body.classList.add("book-open");shelfStack.set([s.dataset.book]);if(s.classList.contains("bk"))bsReveal(s.dataset.book)});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.classList.contains("book-open")){shelfStack.ids=[];document.body.classList.remove("book-open");renderBooks()}});
 renderBooks();
-function wantHTML(){
-  if(!PILES.length)return"";const total=PILES.reduce((s,p)=>s+p.items.length,0);
-  return `<div class="shelf-bar want-bar"><span class="mono">${total} ${plural(total,"книжка","книжки","книжок")} у черзі · <i class="home"></i> вже є вдома</span><a class="mono" href="#note" data-open-note="${RL.id}">весь список →</a></div>`
-  +PILES.map(p=>`<section class="want-grp"><div class="grp-l">${esc(PILE_UA[p.name]||p.name)} <i>${p.items.length}</i></div><div class="agrid">${p.items.map(it=>{const sp=SPINES[hash(it.title)%SPINES.length],t=it.title.length;
+// план читання: «скоро» або рік. Спільний для всіх — з нотатки «Reading List» (заголовки «План: …», it.plan);
+// зміни в режимі «планувати» — лише в цьому браузері (localStorage `want-plan`), кнопка «скопіювати» дає блок для нотатки
+const WANT=(()=>{
+  const box=$("#t-want"),YEAR=new Date().getFullYear(),ALL=PILES.flatMap(p=>p.items);
+  let local={},edit=false,msg="";try{local=JSON.parse(localStorage.getItem("want-plan"))||{}}catch(_){}
+  const planOf=it=>String((it.title in local?local[it.title]:it.plan)||"");
+  const planName=v=>v==="скоро"?"найближчим часом":v;
+  const rank=v=>v==="скоро"?0:+v;
+  const changed=()=>ALL.some(it=>planOf(it)!==String(it.plan||""));
+  const plans=()=>[...new Set(ALL.map(planOf).filter(Boolean))].sort((a,b)=>rank(a)-rank(b));
+  const byPlan=v=>ALL.filter(it=>planOf(it)===v);
+  const card=it=>{const sp=SPINES[hash(it.title)%SPINES.length],t=it.title.length,v=planOf(it);
+    const opts=[["","без плану"],["скоро","найближчим часом"],[String(YEAR),`${YEAR} · цього року`],[String(YEAR+1),`${YEAR+1} · наступного року`]];
+    if(v&&!opts.some(o=>o[0]===v))opts.push([v,v]);
     return `<div class="acard want-card"><span class="acover" style="background:${sp[0]};color:${sp[1]}"><span class="a-t${t>70?" l":t>34?" m":""}">${esc(it.title)}</span>${it.cover?`<img class="a-img" src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</span>
-    <span class="a-cap"><span class="w-t">${esc(it.title)}</span><b>${esc(it.author||"автор невідомий")}${it.year?" · "+it.year:""}${it.home?` <i class="home" title="вже вдома" aria-label="вже вдома"></i>`:""}</b></span></div>`}).join("")}</div></section>`).join("");
-}
-$("#t-want").innerHTML=wantHTML()||`<p class="mono series-empty">Тут з'явиться список з нотатки «Reading List» в Obsidian.</p>`;
-$("#t-want").addEventListener("click",e=>{const on=e.target.closest("[data-open-note]");if(on){e.preventDefault();document.body.classList.add("book-open");shelfStack.set([on.dataset.openNote])}});
+    <span class="a-cap"><span class="w-t">${esc(it.title)}</span><b>${esc(it.author||"автор невідомий")}${it.year?" · "+it.year:""}${it.again?" · перечитати":""}${it.home?` <i class="home" role="img" title="вже вдома" aria-label="вже вдома"></i>`:""}</b></span>${edit?`<label class="w-when"><span class="sr">Коли читати «${esc(it.title)}»</span><select data-want="${esc(it.title)}"${v?' class="on"':""}>${opts.map(([k,n])=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}</div>`};
+  const grid=list=>`<div class="agrid">${list.map(card).join("")}</div>`;
+  function render(){
+    if(!ALL.length){box.innerHTML=`<p class="mono series-empty">Тут з'явиться список з нотатки «Reading List» в Obsidian.</p>`;return}
+    const pl=plans(),rest=PILES.map(p=>({...p,items:p.items.filter(it=>!planOf(it))})).filter(p=>p.items.length),n=ALL.length;
+    box.innerHTML=`<div class="shelf-bar want-bar"><span class="mono">${n} ${plural(n,"книжка","книжки","книжок")} у черзі${ALL.some(it=>it.home)?` · <i class="home"></i> вже є вдома`:""}</span>
+      <span class="want-tools mono"><button type="button" data-w="edit" aria-pressed="${edit}">${edit?"готово":"планувати"}</button>${edit&&changed()?`<button type="button" data-w="copy">скопіювати для нотатки</button><button type="button" data-w="reset">скасувати зміни</button>`:""}<a href="#note" data-open-note="${RL.id}">весь список →</a></span></div>
+      ${edit?`<p class="mono want-hint">Обери під книжкою, коли її читати. Зміни видно лише в цьому браузері; щоб план з'явився на сайті для всіх, скопіюй його й встав у кінець нотатки «Reading List» замість попереднього.</p>`:""}<p class="sr" role="status">${esc(msg)}</p>`
+    +pl.map((v,i)=>{const l=byPlan(v);return `<section class="want-grp want-plan${i===pl.length-1&&rest.length?" last":""}"><div class="grp-l"><b>${esc(planName(v))}</b> <i>${l.length} ${plural(l.length,"книжка","книжки","книжок")}</i></div>${grid(l)}</section>`}).join("")
+    +rest.map(p=>`<section class="want-grp"><div class="grp-l">${esc(PILE_UA[p.name]||p.name)} <i>${p.items.length}</i></div>${grid(p.items)}</section>`).join("");
+    if(!box.hidden)fit()}
+  const fit=()=>requestAnimationFrame(()=>fitTitles(box));
+  const save=()=>{ALL.forEach(it=>{if(it.title in local&&String(local[it.title])===String(it.plan||""))delete local[it.title]});try{localStorage.setItem("want-plan",JSON.stringify(local))}catch(_){}};
+  const sel=t=>[...box.querySelectorAll("[data-want]")].find(x=>x.dataset.want===t);
+  // без змін у плані теж є що скопіювати: блок завжди містить увесь план
+  const noteText=()=>plans().map(v=>`#### План: ${planName(v)}\n${byPlan(v).map(it=>"- "+it.title).join("\n")}`).join("\n\n")||"#### План:";
+  box.addEventListener("change",e=>{const s=e.target.closest("[data-want]");if(!s)return;const t=s.dataset.want;
+    // книжка переїжджає в іншу групу — сторінка лишається на місці: тримаємось за сусідню картку
+    const all=[...box.querySelectorAll("[data-want]")],i=all.indexOf(s),near=all[i+1]||all[i-1],nt=near&&near.dataset.want,y=near&&near.getBoundingClientRect().top;
+    local[t]=s.value;save();msg=s.value?`«${t}» — у плані: ${planName(s.value)}`:`«${t}» — без плану`;render();
+    const f=sel(nt||t);if(near&&f)scrollBy({top:f.getBoundingClientRect().top-y,behavior:"instant"});const me=sel(t);if(me)me.focus({preventScroll:true})});
+  box.addEventListener("click",e=>{
+    const on=e.target.closest("[data-open-note]");if(on){e.preventDefault();document.body.classList.add("book-open");shelfStack.set([on.dataset.openNote]);return}
+    const b=e.target.closest("[data-w]");if(!b)return;const w=b.dataset.w;
+    if(w==="copy"){const t=b.textContent;(navigator.clipboard?navigator.clipboard.writeText(noteText()):Promise.reject()).then(()=>b.textContent="скопійовано ✓",()=>b.textContent="не вдалося").finally(()=>setTimeout(()=>b.textContent=t,1600));return}
+    if(w==="reset"){local={};save();msg="Зміни скасовано"}else{edit=!edit;msg=""}
+    render();box.querySelector('[data-w="edit"]').focus({preventScroll:true})});
+  document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.closest('[data-tab="want"]'))fit()});
+  addEventListener("resize",()=>{if(!box.hidden)fit()});
+  return{render}})();
+WANT.render();
 // real cover on hover; if the image can't load, a cover drawn from the spine colours stands in
 document.body.insertAdjacentHTML("beforeend",`<div class="coverpop" id="coverpop" hidden></div>`);
 function showCover(sp){const b=BY[sp.dataset.book||sp.dataset.hbook];if(!b)return;const pop=$("#coverpop");pop.classList.remove("wide");
