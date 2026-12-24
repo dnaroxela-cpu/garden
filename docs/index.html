@@ -964,7 +964,7 @@ body.book-open .shelf-drawer{transform:none}
 .shelf-area{display:flex;flex-wrap:wrap;align-items:flex-end;gap:32px 56px;border-bottom:1px solid var(--ink)}
 .shelf-main{flex:1 1 520px;min-width:0}
 .shelf-area .shelf{border-bottom:1px solid var(--ink)}
-.want-bar{justify-content:space-between}.want-bar .home{vertical-align:middle}
+.want-bar{justify-content:space-between}
 .want-grp{margin-top:48px}.want-grp .agrid{margin-top:20px}
 .acard .a-cap .w-t{order:-1;color:var(--ink);font-size:15px;line-height:1.3;-webkit-line-clamp:2}
 /* план читання: групи «найближчим часом», рік… (місяць — над назвою); у режимі «редагувати» під кожною книжкою — вибір, коли читати, а на обкладинці — хрестик «прибрати» */
@@ -972,6 +972,10 @@ body.book-open .shelf-drawer{transform:none}
 .want-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 .want-tools button{font:inherit;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:99px;padding:6px 14px;cursor:pointer}
 .want-tools button:hover,.want-tools button[aria-pressed="true"]{border-color:var(--ink)}
+.want-tools button[data-w="home"][aria-pressed="true"]{border-color:transparent;color:#141414;background:var(--laguna-tag)}
+/* наліпка «вже вдома» на обкладинці */
+.want-grp,.want-tools{--laguna-tag:linear-gradient(90deg,#1fe0cf,#5aa9ff 40%,#a77bff 70%,#ff6bb5)}
+.w-home{position:absolute;left:10px;bottom:10px;padding:6px 11px;border-radius:99px;background:var(--laguna-tag);color:#141414;font:500 12px/1 var(--f-mono);box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .want-hint{margin:10px 0 0;max-width:68ch;color:var(--muted)}
 .want-plan .grp-l{display:flex;align-items:baseline;gap:10px;font-size:13px}
 .want-plan .grp-l b{font:700 26px/1.15 'Onest',system-ui,sans-serif;letter-spacing:-.015em;color:var(--ink)}
@@ -985,9 +989,8 @@ body.book-open .shelf-drawer{transform:none}
 .w-x:hover i{background:var(--ink);color:var(--bg)}.w-x:focus-visible{outline:none}.w-x:focus-visible i{outline:2px solid var(--ink);outline-offset:2px}
 .want-out ul{list-style:none;margin:12px 0 0;padding:0;max-width:68ch}.want-out li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 0;border-bottom:1px solid var(--rule);font-size:14px;color:var(--muted)}
 .want-out button{flex:none;min-height:40px;padding:0 4px;border:0;background:none;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.want-card{cursor:default}.want-card:hover .acover{translate:none}.want-card .a-cap b .home{display:inline-block;vertical-align:middle;margin-left:4px}
+.want-card{cursor:default}.want-card:hover .acover{translate:none}
 .shelf-area.tl-mode{flex-direction:column;align-items:stretch}.shelf-area.tl-mode .shelf-main{flex-basis:auto}
-.home{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rainbow);flex:none;box-shadow:0 0 0 1.5px currentColor}
 .tstrip{display:flex;flex-direction:column;gap:12px;padding-top:56px}
 .tnotes{display:flex;flex-wrap:wrap;gap:8px}
 .tnote{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:12px;padding:5px 10px;border:1px solid var(--rule);border-radius:99px;background:var(--bg);transition:opacity .2s,border-color .2s}
@@ -2358,7 +2361,7 @@ const WANT=(()=>{
   const main=t=>t.split(/[:.] /)[0].toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
   const have=new Set(BOOKS.map(b=>main(short(b.title)))),ALL=readJSON("want-data").filter(it=>!have.has(main(it.title))); // книжка вже на Полиці — з черги зникає
   const GROUPS=[...new Set(ALL.map(it=>it.group||"Інше"))];
-  let local={},edit=false,msg="";try{local=JSON.parse(localStorage.getItem("want-plan"))||{}}catch(_){}
+  let local={},edit=false,only=false,msg="";try{local=JSON.parse(localStorage.getItem("want-plan"))||{}}catch(_){}
   let gone=new Set();try{gone=new Set(JSON.parse(localStorage.getItem("want-gone"))||[])}catch(_){} // прибрані з черги книжки (назви)
   const LIVE=()=>ALL.filter(it=>!gone.has(it.title)),GONE=()=>ALL.filter(it=>gone.has(it.title));
   const planOf=it=>String((it.title in local?local[it.title]:it.plan)||"");
@@ -2366,23 +2369,24 @@ const WANT=(()=>{
   const planName=v=>v==="скоро"?"найближчим часом":monthOf(v)?`${monthOf(v)} ${yearOf(v)}`:v;
   const rank=v=>v==="скоро"?"0":v+(v.includes("-")?"":"-99"); // «будь-коли цього року» — після місяців
   const changed=()=>GONE().length>0||ALL.some(it=>planOf(it)!==String(it.plan||""));
-  const plans=()=>[...new Set(LIVE().map(it=>yearOf(planOf(it))).filter(Boolean))].sort((a,b)=>rank(a)<rank(b)?-1:1);
-  const byPlan=y=>LIVE().filter(it=>yearOf(planOf(it))===y).sort((a,b)=>rank(planOf(a)).localeCompare(rank(planOf(b))));
+  const plans=(L=LIVE())=>[...new Set(L.map(it=>yearOf(planOf(it))).filter(Boolean))].sort((a,b)=>rank(a)<rank(b)?-1:1);
+  const byPlan=(y,L=LIVE())=>L.filter(it=>yearOf(planOf(it))===y).sort((a,b)=>rank(planOf(a)).localeCompare(rank(planOf(b))));
   const options=v=>{const o=(k,n)=>`<option value="${esc(k)}"${k===v?" selected":""}>${esc(n)}</option>`;
     const y=(Y,from,whole)=>`<optgroup label="${Y}">${o(String(Y),whole)}${MON.map((m,i)=>i<from?"":o(`${Y}-${String(i+1).padStart(2,"0")}`,`${m} ${Y}`)).join("")}</optgroup>`;
     const html=o("","без плану")+o("скоро","найближчим часом")+y(YEAR,NOW.getMonth(),`${YEAR} · цього року`)+y(YEAR+1,0,`${YEAR+1} · наступного року`);
     return v&&!html.includes(" selected")?html+o(v,planName(v)):html}; // план, що вже минув
   const card=it=>{const sp=SPINES[hash(it.title)%SPINES.length],t=it.title.length,v=planOf(it),m=monthOf(v);
-    return `<div class="acard want-card"><span class="acover" style="background:${sp[0]};color:${sp[1]}"><span class="a-t${t>70?" l":t>34?" m":""}">${esc(it.title)}</span>${it.cover?`<img class="a-img" src="${esc(it.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}${edit?`<button type="button" class="w-x" data-gone="${esc(it.title)}" title="прибрати з черги" aria-label="Прибрати з черги «${esc(it.title)}»"><i aria-hidden="true">×</i></button>`:""}</span>
-    <span class="a-cap">${m?`<span class="w-m">${m}</span>`:""}<span class="w-t" title="${esc(it.title)}">${esc(it.title)}</span><b>${esc(it.author||"автор невідомий")}${it.year?" · "+it.year:""}${it.home?` <i class="home" role="img" title="вже вдома" aria-label="вже вдома"></i>`:""}</b></span>${edit?`<label class="w-when"><span class="sr">Коли читати «${esc(it.title)}»</span><select data-want="${esc(it.title)}"${v?' class="on"':""}>${options(v)}</select></label>`:""}</div>`};
+    return `<div class="acard want-card"><span class="acover" style="background:${sp[0]};color:${sp[1]}"><span class="a-t${t>70?" l":t>34?" m":""}">${esc(it.title)}</span>${it.cover?`<img class="a-img" src="${esc(it.cover)}" alt="" loading="lazy" onerror="this.remove()">`:""}${it.home?`<span class="w-home">вже вдома</span>`:""}${edit?`<button type="button" class="w-x" data-gone="${esc(it.title)}" title="прибрати з черги" aria-label="Прибрати з черги «${esc(it.title)}»"><i aria-hidden="true">×</i></button>`:""}</span>
+    <span class="a-cap">${m?`<span class="w-m">${m}</span>`:""}<span class="w-t" title="${esc(it.title)}">${esc(it.title)}</span><b>${esc(it.author||"автор невідомий")}${it.year?" · "+it.year:""}</b></span>${edit?`<label class="w-when"><span class="sr">Коли читати «${esc(it.title)}»</span><select data-want="${esc(it.title)}"${v?' class="on"':""}>${options(v)}</select></label>`:""}</div>`};
   const grid=list=>`<div class="agrid">${list.map(card).join("")}</div>`;
   function render(){
     if(!ALL.length){box.innerHTML=`<p class="mono series-empty">Черга порожня.</p>`;return}
-    const live=LIVE(),out=GONE(),pl=plans(),rest=GROUPS.map(g=>[g,live.filter(it=>(it.group||"Інше")===g&&!planOf(it))]).filter(g=>g[1].length),n=live.length;
-    box.innerHTML=`<div class="shelf-bar want-bar"><span class="mono">${n} ${plural(n,"книжка","книжки","книжок")} у черзі${live.some(it=>it.home)?` · <i class="home"></i> вже є вдома`:""}</span>
-      <span class="want-tools mono"><button type="button" data-w="edit" aria-pressed="${edit}">${edit?"готово":"редагувати"}</button>${edit&&(pl.length||out.length)?`<button type="button" data-w="copy">скопіювати список</button>`:""}${edit&&changed()?`<button type="button" data-w="reset">скасувати зміни</button>`:""}</span></div>
+    const all=LIVE(),home=all.filter(it=>it.home);if(!home.length)only=false;
+    const live=only?home:all,out=GONE(),pl=plans(live),rest=GROUPS.map(g=>[g,live.filter(it=>(it.group||"Інше")===g&&!planOf(it))]).filter(g=>g[1].length),n=all.length;
+    box.innerHTML=`<div class="shelf-bar want-bar"><span class="mono">${n} ${plural(n,"книжка","книжки","книжок")} у черзі</span>
+      <span class="want-tools mono">${home.length?`<button type="button" data-w="home" aria-pressed="${only}">вже вдома · ${home.length}</button>`:""}<button type="button" data-w="edit" aria-pressed="${edit}">${edit?"готово":"редагувати"}</button>${edit&&(plans().length||out.length)?`<button type="button" data-w="copy">скопіювати список</button>`:""}${edit&&changed()?`<button type="button" data-w="reset">скасувати зміни</button>`:""}</span></div>
       ${edit?`<p class="mono want-hint">Обери під книжкою, коли її читати, або прибери її хрестиком на обкладинці. Зміни зберігаються лише в цьому браузері.</p>`:""}<p class="sr" role="status">${esc(msg)}</p>`
-    +pl.map((v,i)=>{const l=byPlan(v);return `<section class="want-grp want-plan${i===pl.length-1&&rest.length?" last":""}"><div class="grp-l"><b>${esc(planName(v))}</b> <i>${l.length} ${plural(l.length,"книжка","книжки","книжок")}</i></div>${grid(l)}</section>`}).join("")
+    +pl.map((v,i)=>{const l=byPlan(v,live);return `<section class="want-grp want-plan${i===pl.length-1&&rest.length?" last":""}"><div class="grp-l"><b>${esc(planName(v))}</b> <i>${l.length} ${plural(l.length,"книжка","книжки","книжок")}</i></div>${grid(l)}</section>`}).join("")
     +rest.map(([g,l])=>`<section class="want-grp"><div class="grp-l">${esc(g)} <i>${l.length}</i></div>${grid(l)}</section>`).join("")
     +(edit&&out.length?`<section class="want-grp want-out"><div class="grp-l">Прибрані <i>${out.length}</i></div><ul>${out.map(it=>`<li><span>${esc(it.title)}</span><button type="button" class="mono" data-back="${esc(it.title)}" aria-label="Повернути в чергу «${esc(it.title)}»">повернути</button></li>`).join("")}</ul></section>`:"");
     if(!box.hidden)fit()}
@@ -2403,8 +2407,8 @@ const WANT=(()=>{
     if(back){const t=back.dataset.back;gone.delete(t);save();msg=`«${t}» знову в черзі`;render();(box.querySelector("[data-back]")||box.querySelector('[data-w="edit"]')).focus({preventScroll:true});return}
     const b=e.target.closest("[data-w]");if(!b)return;const w=b.dataset.w;
     if(w==="copy"){const t=b.textContent;(navigator.clipboard?navigator.clipboard.writeText(planText()):Promise.reject()).then(()=>b.textContent="скопійовано ✓",()=>b.textContent="не вдалося").finally(()=>setTimeout(()=>b.textContent=t,1600));return}
-    if(w==="reset"){local={};gone.clear();save();msg="Зміни скасовано"}else{edit=!edit;msg=""}
-    render();box.querySelector('[data-w="edit"]').focus({preventScroll:true})});
+    if(w==="reset"){local={};gone.clear();save();msg="Зміни скасовано"}else if(w==="home"){only=!only;msg=only?"Показано лише книжки, що вже вдома":"Показано всю чергу"}else{edit=!edit;msg=""}
+    render();box.querySelector(w==="home"?'[data-w="home"]':'[data-w="edit"]').focus({preventScroll:true})});
   document.querySelector(".tabs").addEventListener("click",e=>{if(e.target.closest('[data-tab="want"]'))fit()});
   addEventListener("resize",()=>{if(!box.hidden)fit()});
   return{render}})();
