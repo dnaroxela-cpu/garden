@@ -2618,7 +2618,7 @@ function makeSim(canvas,{focus=null,mini=false,shift=null,mark=null,onOpen=null,
   const by=Object.fromEntries(nodes.map(n=>[n.id,n]));
   const links=ALL.links.filter(l=>by[l.a]&&by[l.b]).map(l=>({...l,a:by[l.a],b:by[l.b],ph:hash(l.a+l.b)%1000/1000}));
   const nb=new Map(nodes.map(n=>[n,new Set([n])]));links.forEach(l=>{nb.get(l.a).add(l.b);nb.get(l.b).add(l.a)});
-  const S={canvas,nodes,links,view:{s:1,x:0,y:0},user:false,hover:null,drag:null,mouse:null,w:0,h:0,energy:1,time:Infinity,focusTag:null};
+  const S={canvas,nodes,links,view:{s:1,x:0,y:0},user:false,hover:null,drag:null,mouse:null,w:0,h:0,energy:1,time:Infinity,focusTag:null,grab:[0,0],zoomTo:null,last:0};
   const vis=n=>n.born<=S.time;
   // core(): на головній і на сторінці «Мапа» за замовчуванням — наближення на щільну середину (12–88-й перцентилі), «показати все» — уся мапа
   function fit(){const zoomIn=core&&core()&&!S.showAll,pc=(a,q)=>a[Math.round((a.length-1)*q)];
@@ -2635,13 +2635,17 @@ function makeSim(canvas,{focus=null,mini=false,shift=null,mark=null,onOpen=null,
     for(const n of nodes){
       n.vx-=n.x*.002*k;n.vy-=n.y*.002*k;
       if(MOTION){n.vx+=Math.sin(t*.0005+n.ph)*.03;n.vy+=Math.cos(t*.00043+n.ph*1.3)*.03}
-      if(S.mouse&&MOTION&&n!==S.drag){const dx=n.x-S.mouse[0],dy=n.y-S.mouse[1],d=Math.hypot(dx,dy);const R=60/S.view.s*1.2;if(d<R&&d>0){const f=(1-d/R)*.5;n.vx+=dx/d*f;n.vy+=dy/d*f}}
-      if(n===S.drag){n.x=S.mouse[0];n.y=S.mouse[1];n.vx=n.vy=0;continue}
+      if(n===S.drag){n.x=S.mouse[0]+S.grab[0];n.y=S.mouse[1]+S.grab[1];n.vx=n.vy=0;continue}
+      if(n===S.hover){n.vx=n.vy=0;continue}   // нотатка під курсором завмирає
+      if(S.mouse&&!S.drag){const d=Math.hypot(n.x-S.mouse[0],n.y-S.mouse[1])*S.view.s;if(d<90){const q=.25+.75*d/90;n.vx*=q;n.vy*=q}}   // біля курсора точки сповільнюються, щоб їх легко було спіймати
       n.vx*=.86;n.vy*=.86;n.x+=n.vx;n.y+=n.vy}
     if(!MOTION)S.energy*=.97;
   }
   function draw(t){
     const c=S.ctx;if(!c)return;c.clearRect(0,0,S.w,S.h);
+    // плавність: затемнення, підписи й масштаб доходять до цілі поступово, а не стрибком
+    const dt=Math.max(0,Math.min(64,t-S.last));S.last=t;const e=1-Math.exp(-dt/170),to=(o,k,v)=>o[k]=o[k]==null?v:Math.abs(v-o[k])<.004?v:o[k]+(v-o[k])*e;
+    if(S.zoomTo){const z=S.zoomTo,r=z.s/S.view.s;if(Math.abs(r-1)<.002){zoomAt(z.x,z.y,z.s);S.zoomTo=null}else zoomAt(z.x,z.y,S.view.s*Math.pow(r,1-Math.exp(-dt/110)))}
     const ink=css("--ink"),muted=css("--muted"),rule=css("--rule");
     const H=S.hover?nb.get(S.hover):null;
     const FT=S.focusTag?nodes.find(n=>n.id==="#"+S.focusTag):(mark?nodes.find(n=>n.id===mark):null),F=FT?nb.get(FT):null;
@@ -2651,27 +2655,30 @@ function makeSim(canvas,{focus=null,mini=false,shift=null,mark=null,onOpen=null,
     for(const l of links){
       if(!vis(l.a)||!vis(l.b))continue;
       const on=(H&&(l.a===S.hover||l.b===S.hover))||(F&&!H&&F.has(l.a)&&F.has(l.b));
-      c.globalAlpha=((H||F)&&!on?.12:(l.k==="link"?.9:.7))*Math.min(grow(l.a),grow(l.b));
-      if(on||l.k==="link"){const g=c.createLinearGradient(l.a.x,l.a.y,l.b.x,l.b.y);g.addColorStop(0,l.a.col||muted);g.addColorStop(1,l.b.col||muted);c.strokeStyle=g;c.lineWidth=(on?1.6:1.2)*lw}
-      else{c.strokeStyle=rule;c.lineWidth=lw}
-      c.beginPath();c.moveTo(l.a.x,l.a.y);c.lineTo(l.b.x,l.b.y);c.stroke();
-      if(MOTION&&(l.k==="link"||on)){const p=((t*.00025)+l.ph)%1,x=l.a.x+(l.b.x-l.a.x)*p,y=l.a.y+(l.b.y-l.a.y)*p;c.globalAlpha=1;c.fillStyle=rb(p);c.beginPath();c.arc(x,y,1.8*lw*1.4,0,7);c.fill()}
+      const al=to(l,"al",(H||F)&&!on?.12:(l.k==="link"?.9:.7))*Math.min(grow(l.a),grow(l.b)),hi=to(l,"hi",on?1:0),lk=l.k==="link";
+      c.beginPath();c.moveTo(l.a.x,l.a.y);c.lineTo(l.b.x,l.b.y);
+      if(!lk&&hi<1){c.globalAlpha=al*(1-hi);c.strokeStyle=rule;c.lineWidth=lw;c.stroke()}
+      if(lk||hi>0){c.globalAlpha=lk?al:al*hi;const g=c.createLinearGradient(l.a.x,l.a.y,l.b.x,l.b.y);g.addColorStop(0,l.a.col||muted);g.addColorStop(1,l.b.col||muted);c.strokeStyle=g;c.lineWidth=(1.2+.4*hi)*lw;c.stroke()}
+      if(MOTION&&(lk||hi>0)){const p=((t*.00025)+l.ph)%1,x=l.a.x+(l.b.x-l.a.x)*p,y=l.a.y+(l.b.y-l.a.y)*p;c.globalAlpha=lk?Math.min(1,al/.9):hi;c.fillStyle=rb(p);c.beginPath();c.arc(x,y,1.8*lw*1.4,0,7);c.fill()}
     }
     c.textAlign="center";
     for(const n of nodes){
       if(!vis(n))continue;const gr=grow(n);
-      const dim=H?!H.has(n):(F?!F.has(n):false);c.globalAlpha=(dim?.15:1)*gr;
+      const dim=H?!H.has(n):(F?!F.has(n):false);const na=to(n,"al",dim?.15:1)*gr;c.globalAlpha=na;
       if(n.kind==="tag"){c.fillStyle=muted;c.font=`${10/S.view.s}px 'IBM Plex Mono', monospace`;c.fillText(n.t,n.x,n.y-5*lw);c.fillStyle=n.col;c.beginPath();c.arc(n.x,n.y,1.8*lw,0,7);c.fill();continue}
-      const isF=(focus&&n.id===focus)||(mark&&n.id===mark),isH=n===S.hover;
-      const r=n.r*(isH?1.35:1)*(mini?1.1:1)/Math.sqrt(S.view.s)*1.2*(.3+.7*gr)*(gr<1?1+.6*(1-gr):1);
+      const isF=(focus&&n.id===focus)||(mark&&n.id===mark),isH=n===S.hover,hv=to(n,"hv",isH?1:0);
+      const r=n.r*(1+.35*hv)*(mini?1.1:1)/Math.sqrt(S.view.s)*1.2*(.3+.7*gr)*(gr<1?1+.6*(1-gr):1);
       c.fillStyle=n.col||muted;c.beginPath();c.arc(n.x,n.y,r,0,7);c.fill();
-      if(isF||isH){c.strokeStyle=ink;c.lineWidth=1.2*lw;c.beginPath();c.arc(n.x,n.y,r+3*lw,0,7);c.stroke()}
-      if(isF||isH||(H&&H.has(n))||(mini&&!H)||(F&&!H&&F.has(n))){c.fillStyle=isF||isH?ink:muted;c.font=`${11/S.view.s}px 'IBM Plex Mono', monospace`;const s=n.t.length>26?n.t.slice(0,25)+"…":n.t;c.fillText(s,n.x,n.y+r+12*lw)}
+      if(isF||hv>0){c.globalAlpha=isF?na:na*hv;c.strokeStyle=ink;c.lineWidth=1.2*lw;c.beginPath();c.arc(n.x,n.y,r+3*lw,0,7);c.stroke()}
+      const lb=to(n,"lb",isF||isH||(H&&H.has(n))||(mini&&!H)||(F&&!H&&F.has(n))?1:0);
+      if(lb>0){c.globalAlpha=na*lb;c.fillStyle=isF||isH?ink:muted;c.font=`${11/S.view.s}px 'IBM Plex Mono', monospace`;const s=n.t.length>26?n.t.slice(0,25)+"…":n.t;c.fillText(s,n.x,n.y+r+12*lw)}
     }
     c.restore();c.globalAlpha=1;
   }
   const pt=e=>{const r=canvas.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
   const pick=(x,y,r=14)=>{const[wx,wy]=toW(x,y);let best=null,bd=r/S.view.s;for(const n of nodes){if(!vis(n))continue;const d=Math.hypot(n.x-wx,n.y-wy);if(d<Math.max(bd,n.r)){best=n;bd=d}}return best};
+  // мишка: ціль більша за точку, а вже наведена нотатка тримається, доки курсор не відійде помітно далі
+  const aim=(x,y)=>{const h=S.hover,p=pick(x,y,20);if(h&&vis(h)&&p!==h){const v=S.view,d=Math.hypot(h.x*v.s+v.x-x,h.y*v.s+v.y-y);if(d<26&&!(p&&Math.hypot(p.x*v.s+v.x-x,p.y*v.s+v.y-y)<Math.min(d,10)))return h}return p};
   let down=null;
   // touch: one finger taps (and pans where the canvas owns the gesture, i.e. touch-action:none), two fingers pinch-zoom.
   const touchy=e=>e.pointerType!=="mouse";
@@ -2690,14 +2697,14 @@ function makeSim(canvas,{focus=null,mini=false,shift=null,mark=null,onOpen=null,
       down.x=x;down.y=y;return}
     S.mouse=toW(x,y);
     if(down&&!S.drag&&!mini&&down.n==null){S.view.x+=x-down.x;S.view.y+=y-down.y;down.x=x;down.y=y;down.moved=true;S.user=true;return}
-    if(down&&down.n){if(Math.hypot(x-down.x0,y-down.y0)>4){S.drag=down.n;down.moved=true}}
-    S.hover=pick(x,y);canvas.style.cursor=S.hover?"pointer":(mini?"default":"grab")});
+    if(down&&down.n){if(Math.hypot(x-down.x0,y-down.y0)>4){if(!S.drag){const w=toW(down.x0,down.y0);S.grab=[down.n.x-w[0],down.n.y-w[1]]}S.drag=down.n;down.moved=true}}
+    S.hover=S.drag||aim(x,y);canvas.style.cursor=S.drag?"grabbing":S.hover?"pointer":(mini?"default":"grab")});
   canvas.addEventListener("pointerleave",e=>{S.mouse=null;if(e.pointerType==="mouse")S.hover=null});
   canvas.addEventListener("pointerdown",e=>{const[x,y]=pt(e);
     if(touchy(e)){pts.set(e.pointerId,[x,y]);if(ownsTouch())try{canvas.setPointerCapture(e.pointerId)}catch(_){}
-      if(pts.size>=2){down=null;if(!mini){const g=two();pinch={d:g.d,s:S.view.s,w:toW(g.x,g.y)}}return}
+      S.zoomTo=null;if(pts.size>=2){down=null;if(!mini){const g=two();pinch={d:g.d,s:S.view.s,w:toW(g.x,g.y)}}return}
       down={x,y,x0:x,y0:y,n:pick(x,y,26),moved:false};return}
-    down={x,y,x0:x,y0:y,n:pick(x,y),moved:false};canvas.setPointerCapture(e.pointerId);S.mouse=toW(x,y)});
+    S.zoomTo=null;down={x,y,x0:x,y0:y,n:aim(x,y),moved:false};canvas.setPointerCapture(e.pointerId);S.mouse=toW(x,y)});
   canvas.addEventListener("pointerup",e=>{
     if(touchy(e)){lift(e);S.mouse=null;const d=down;down=null;if(!d||d.moved)return;
       const n=d.n;if(!n){S.tapped=null;S.hover=null;return}
@@ -2708,9 +2715,10 @@ function makeSim(canvas,{focus=null,mini=false,shift=null,mark=null,onOpen=null,
   // the view changes under the finger on a tap, so swallow the click the browser synthesises afterwards
   let ghost=false;canvas.addEventListener("touchend",e=>{if(ghost){ghost=false;e.preventDefault()}},{passive:false});
   S.open=n=>{if(n.kind==="note")(onOpen?onOpen(n.id):openNote(n.id));else{tagF=n.id.slice(1);statusF=null;renderGarden();go("garden")}};
-  S.zoom=f=>zoomAt(S.w/2,S.h/2,S.view.s*f);
-  if(!mini)canvas.addEventListener("wheel",e=>{e.preventDefault();const[x,y]=pt(e);zoomAt(x,y,S.view.s*Math.exp(-e.deltaY*.0015))},{passive:false});
-  S.size=size;S.step=step;S.draw=draw;S.reset=(all=false)=>{S.user=false;S.showAll=all;fit()};
+  const glide=(x,y,f)=>{S.zoomTo={x,y,s:Math.min(8,Math.max(.3,(S.zoomTo?S.zoomTo.s:S.view.s)*f))};S.user=true};
+  S.zoom=f=>glide(S.w/2,S.h/2,f);
+  if(!mini)canvas.addEventListener("wheel",e=>{e.preventDefault();const[x,y]=pt(e);glide(x,y,Math.exp(-e.deltaY*.0015))},{passive:false});
+  S.size=size;S.step=step;S.draw=draw;S.reset=(all=false)=>{S.user=false;S.zoomTo=null;S.showAll=all;fit()};
   for(let i=0;i<220;i++)step(0);
   return S;
 }
