@@ -3,9 +3,11 @@
 import sys, os, subprocess
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+SLIDE = os.environ.get('SLIDE', 'mriya')
 SRC, VID, SEC = sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else .8
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'year', ('house' if os.environ.get('SLIDE') == 'house' else 'mriya') + '-cuts.mp4')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'year', SLIDE + '-cuts.mp4')
 # SLIDE=house — слайд про будинок біля озера (house-cuts.mp4): спершу десять вибраних кадрів, далі осінь → зима → відлига; список — HOUSE
+# SLIDE=landscape — слайд з пейзажами (landscape-cuts.mp4); список — LAND
 # відео: (файл, початок с, тривалість с, x, y) — вікно 1080×1350 після масштабу · фото: (номер, x, y, ширина вікна 4:5)
 # 6-й елемент 'квадрат' — для горизонтальних відео: квадрат SQ×SQ по центру майже білого слайда (x — зсув вікна у відео 1920×1080)
 # перші три — Саша разом з Мрією, далі впереміш: люди, сон, прогулянки, крупний план; разом до 60 с (межа каруселі в Instagram)
@@ -21,17 +23,21 @@ HOUSE = [('IMG_4619',0,1.5,320,0,K), ('IMG_5341',6.4,2.5,570,0,K), ('IMG_4557',1
          ('IMG_4258',1,2.5,250,0,K), ('IMG_4229',.5,2.4,560,0,K), ('IMG_2826',2.9,2.6,100,0,K), ('IMG_4185',17.3,2.4,340,0,K),
          # далі осінь → зима → відлига
          ('IMG_4207',1,2.1,440,0,K), ('IMG_4038',3,2.2,400,0,K), ('IMG_4218',2,1.9,420,0,K),
-         ('IMG_3736',1,2.2,0,420), ('IMG_2926',.3,2.2,560,0,K),
+         ('IMG_3736',1,2.2,0,420), ('IMG_2926',.3,2.2,560,0,K), ('IMG_2710',8,3.2,0,350),
          ('IMG_4886',.2,2.3,840,0,K), ('IMG_4922',8.5,2.3,0,420),
          ('IMG_4915',28,2.2,200,0,K), ('IMG_4562',.1,2.6,0,250), ('IMG_5217',.9,2.3,0,400)]
-if os.environ.get('SLIDE') == 'house': CUTS = HOUSE
+# пейзажі: поле й дорога на заході сонця → рожеве небо у воді → сонце над водою → вікно з накритим столом
+LAND = [('IMG_1180',1,3.4,0,400), ('IMG_1187',2,3.2,250,0,K), ('IMG_1336',2.2,3.4,560,0,K), ('IMG_1312',24.7,3.2,420,0,K), ('IMG_1309',53,3,300,0,K),
+        ('IMG_1319',62.5,3.4,400,0,K), ('IMG_0887',1,3.4,300,0,K), ('IMG_9414',1,3.2,700,0,K), ('IMG_9415',1,3.4,0,100), ('IMG_9417',2,3.2,500,0,K),
+        ('IMG_9260',2,3.6,0,400), ('IMG_9254',2,3,500,0,K), ('IMG_2657',0,3.4,0,370)]
+CUTS = {'mriya': CUTS, 'house': HOUSE, 'landscape': LAND}[SLIDE]
 SQ, PAPER = 920, '0xF7F6F3'
 def clip(c):
     if isinstance(c[0], int):
         i, x, y, w = c; im = Image.open(f'{SRC}/{i}.jpg').convert('RGB'); h = min(w * 1.25, im.height - y)
         return im.resize((1080, 1350), Image.LANCZOS, box=(x, y, x + w, y + h)).tobytes() * round(SEC * 30)
     f, t, s, x, y = c[:5]; k = round(s * 30)
-    vf = (f"fps=30,crop=1080:1080:{x}:{y},scale={SQ}:{SQ}:flags=lanczos:in_color_matrix=bt709,format=gbrp,pad=1080:1350:(ow-iw)/2:(oh-ih)/2:{PAPER}" if len(c) > 5 else
+    vf = (f"fps=30,scale=-2:1080:flags=lanczos,crop=1080:1080:{x}:{y},scale={SQ}:{SQ}:flags=lanczos:in_color_matrix=bt709,format=gbrp,pad=1080:1350:(ow-iw)/2:(oh-ih)/2:{PAPER}" if len(c) > 5 else
           f"fps=30,scale='if(gt(iw,ih),-2,1080)':'if(gt(iw,ih),1350,-2)':flags=lanczos:in_color_matrix=bt709,crop=1080:1350:{x}:{y}")
     d = subprocess.run(['ffmpeg','-loglevel','error','-ss',str(t),'-i',f'{VID}/{f}.MOV','-an','-vf',vf,'-frames:v',str(k),'-f','rawvideo','-pix_fmt','rgb24','-'],capture_output=True,check=True).stdout
     assert len(d) == k * 1080 * 1350 * 3, (f, 'закороткий уривок')
